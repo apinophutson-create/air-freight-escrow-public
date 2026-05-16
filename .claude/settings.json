@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node server.js)",
+      "Bash(curl -s -X POST http://localhost:4000/awb/register -H 'Content-Type: application/json' -d '{\"awbNumber\":\"TG-00198234\",\"flightNumber\":\"TG401\",\"origin\":\"BKK\",\"destination\":\"SIN\",\"commodity\":\"Electronics 100kg\",\"weightKg\":100}')",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s http://localhost:4000/track/TG-00198234)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(node -e \"const { execSync } = require\\('child_process'\\); console.log\\(execSync\\('npx hardhat compile', {timeout: 90000}\\).toString\\(\\)\\)\")",
+      "Bash(cp -r \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/contracts\" /tmp/freight_contracts)",
+      "Bash(cp -r \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/test\" /tmp/freight_test)",
+      "Read(//tmp/**)",
+      "Bash(rm -rf /tmp/freight_test_env)",
+      "Bash(mkdir /tmp/freight_test_env)",
+      "Bash(cp \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/package.json\" /tmp/freight_test_env/)",
+      "Bash(cp \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/hardhat.config.js\" /tmp/freight_test_env/)",
+      "Bash(mkdir /tmp/freight_test_env/contracts /tmp/freight_test_env/test)",
+      "Bash(cd /tmp/freight_test_env && npm install 2>&1 | tail -5)",
+      "Read(//private/tmp/freight_test_env/**)"
+    ]
+  }
+}

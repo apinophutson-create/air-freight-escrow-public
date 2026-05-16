@@ -1,0 +1,8 @@
+.env
+node_modules/
+artifacts/
+cache/
+frontend/.next/
+frontend/node_modules/
+oracle/node_modules/
+oracle/mock-api/node_modules/

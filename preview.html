@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Air Freight Escrow — Preview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; }
+  .fade-in { animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .badge-pending   { background:#fef3c7; color:#92400e; }
+  .badge-awb       { background:#dbeafe; color:#1e40af; }
+  .badge-rcf       { background:#e0e7ff; color:#3730a3; }
+  .badge-done      { background:#dcfce7; color:#166534; }
+  .badge-refunded  { background:#f1f5f9; color:#475569; }
+  .badge-disputed  { background:#fee2e2; color:#991b1b; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen">
+
+<!-- ══════════════════════════════════════════════════ HEADER -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-600 text-white p-2 rounded-xl text-lg">✈</div>
+      <div>
+        <p class="text-base font-bold text-slate-800 leading-none">Air Freight Escrow</p>
+        <p class="text-xs text-slate-500">Blockchain Payment System</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-xs bg-amber-100 text-amber-700 font-semibold px-2 py-1 rounded-full">Demo Mode</span>
+      <button onclick="toggleWallet()" id="walletBtn"
+        class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        เชื่อมต่อ MetaMask
+      </button>
+      <div id="walletConnected" class="hidden items-center gap-2">
+        <span class="text-green-500 text-sm">✓</span>
+        <span class="font-mono text-sm bg-slate-100 px-3 py-1.5 rounded-full border">0x71aB…c4F2</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- ══════════════════════════════════════════════ HOW IT WORKS -->
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+    <div class="flex items-center gap-2 mb-3">
+      <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01" stroke-linecap="round"/></svg>
+      <span class="text-sm font-semibold text-slate-700">วิธีการทำงาน</span>
+    </div>
+    <div class="grid grid-cols-3 gap-4 text-center">
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center bg-blue-100 text-blue-600 text-lg">🔒</div>
+        <p class="text-xs font-bold text-slate-700">Step 1 — ล็อคเงิน</p>
+        <p class="text-xs text-slate-500 leading-relaxed">Forwarder B (SIN) ฝาก ETH เข้า Smart Contract</p>
+      </div>
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-100 text-indigo-600 text-lg">📄</div>
+        <p class="text-xs font-bold text-slate-700">Step 2 — ส่ง AWB</p>
+        <p class="text-xs text-slate-500 leading-relaxed">Forwarder A (TH) เห็นเงินล็อค → ส่งเอกสาร AWB อย่างปลอดภัย</p>
+      </div>
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center bg-green-100 text-green-600 text-lg">⚡</div>
+        <p class="text-xs font-bold text-slate-700">Step 3 — จ่ายทันที</p>
+        <p class="text-xs text-slate-500 leading-relaxed">B ยืนยัน / Oracle ตรวจ RCF → Smart Contract ปล่อยเงินอัตโนมัติ</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ STATS -->
+  <div class="grid grid-cols-3 gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex items-center gap-3">
+      <div class="p-2 bg-slate-50 rounded-lg text-xl">📦</div>
+      <div><p class="text-lg font-bold text-slate-800">3</p><p class="text-xs text-slate-500">รายการทั้งหมด</p></div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex items-center gap-3">
+      <div class="p-2 bg-slate-50 rounded-lg text-xl">🛡️</div>
+      <div><p class="text-lg font-bold text-slate-800">Sepolia</p><p class="text-xs text-slate-500">Blockchain</p></div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex items-center gap-3">
+      <div class="p-2 bg-slate-50 rounded-lg text-xl">📈</div>
+      <div><p class="text-lg font-bold text-slate-800">0.5%</p><p class="text-xs text-slate-500">Platform Fee</p></div>
+    </div>
+  </div>
+
+  <!-- Contract address -->
+  <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border rounded-lg px-3 py-2">
+    <span class="font-semibold">Contract:</span>
+    <span class="font-mono text-blue-600 break-all">0x1234...abcd (Sepolia Testnet — ยังไม่ได้ deploy)</span>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ TABS -->
+  <div class="flex gap-2 border-b border-slate-200">
+    <button onclick="showTab('list')" id="tab-list"
+      class="px-4 py-2 text-sm font-medium border-b-2 border-blue-600 text-blue-600 transition-colors">
+      รายการขนส่ง
+    </button>
+    <button onclick="showTab('create')" id="tab-create"
+      class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-colors">
+      + สร้างรายการใหม่
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ LIST TAB -->
+  <div id="pane-list" class="space-y-3 fade-in">
+
+    <!-- Filter buttons -->
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <button class="text-sm px-3 py-1.5 rounded-full font-medium bg-blue-600 text-white">ทั้งหมด (3)</button>
+        <button class="text-sm px-3 py-1.5 rounded-full font-medium bg-white border text-slate-600 hover:bg-slate-50">ของฉัน</button>
+      </div>
+      <button class="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 font-medium rounded-lg hover:bg-slate-50 text-sm">
+        ↻ รีเฟรช
+      </button>
+    </div>
+
+    <!-- Card 1: COMPLETED -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50" onclick="toggle('c1')">
+        <div class="flex items-center gap-3">
+          <span class="text-blue-600">✈</span>
+          <div>
+            <p class="font-bold text-slate-800">TG-00198234</p>
+            <p class="text-xs text-slate-500">TG401 · BKK → SIN</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="badge-done inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold">
+            จ่ายเงินแล้ว <span class="ml-1 opacity-60">(Completed)</span>
+          </span>
+          <span class="font-mono text-sm font-semibold text-slate-700">0.049750 ETH</span>
+          <span id="arrow-c1">▾</span>
+        </div>
+      </div>
+      <div id="c1" class="hidden border-t border-slate-100 p-4 space-y-4 fade-in">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">Forwarder A (ไทย)</p><p class="font-mono text-sm text-slate-700">0x71aB…c4F2</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">Forwarder B (สิงคโปร์)</p><p class="font-mono text-sm text-slate-700">0x89Cd…e1A3</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">ล็อคเงิน</p><p class="text-sm text-slate-700">0.049750 ETH</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">ค่าธรรมเนียม</p><p class="text-sm text-slate-700">0.000250 ETH</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">สินค้า</p><p class="text-sm text-slate-700">Electronics - 100kg</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">สร้างเมื่อ</p><p class="text-sm text-slate-700">9 พ.ค. 2569 10:30</p></div>
+          <div class="col-span-2"><p class="text-xs font-semibold text-slate-400 uppercase">AWB Doc Hash</p><p class="font-mono text-xs text-slate-600 break-all mt-0.5">0x3f9a8c2d1e4b7f6a0c5e2d9b3a7f1c4d8e0b5a2f6c9d3e7a1b4f0c8d2e5a9b3f</p></div>
+        </div>
+        <div class="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800 flex items-center gap-2">
+          ✓ การชำระเงินเสร็จสมบูรณ์ — Forwarder A ได้รับ 0.049750 ETH แล้ว
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: AWB SUBMITTED — expandable with actions -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50" onclick="toggle('c2')">
+        <div class="flex items-center gap-3">
+          <span class="text-blue-600">✈</span>
+          <div>
+            <p class="font-bold text-slate-800">QR-00445521</p>
+            <p class="text-xs text-slate-500">QR832 · BKK → DOH → SIN</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="badge-awb inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold">
+            ส่ง AWB แล้ว <span class="ml-1 opacity-60">(AWB Submitted)</span>
+          </span>
+          <span class="font-mono text-sm font-semibold text-slate-700">0.099500 ETH</span>
+          <span id="arrow-c2">▾</span>
+        </div>
+      </div>
+      <div id="c2" class="hidden border-t border-slate-100 p-4 space-y-4 fade-in">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">Forwarder A (ไทย)</p><p class="font-mono text-sm text-slate-700">0x71aB…c4F2</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">Forwarder B (สิงคโปร์)</p><p class="font-mono text-sm text-slate-700">0x22Ef…b9D1</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">ล็อคเงิน</p><p class="text-sm text-slate-700">0.099500 ETH</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">ค่าธรรมเนียม</p><p class="text-sm text-slate-700">0.000500 ETH</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">สินค้า</p><p class="text-sm text-slate-700">Garments - 250kg</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">ส่ง AWB เมื่อ</p><p class="text-sm text-slate-700">9 พ.ค. 2569 12:15</p></div>
+        </div>
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <p class="text-sm font-medium text-slate-700">คุณคือ Forwarder B — ได้รับ AWB เรียบร้อย ยืนยันเพื่อปล่อยเงิน</p>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="mockAction(this,'ยืนยันรับ AWB — ปล่อยเงินแล้ว ✓')"
+              class="flex items-center gap-2 px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 text-sm">
+              ✓ ยืนยันรับ AWB (ปล่อยเงิน)
+            </button>
+            <button onclick="mockAction(this,'แจ้งข้อพิพาทแล้ว')"
+              class="flex items-center gap-2 px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 text-sm">
+              ⚠ แจ้งข้อพิพาท
+            </button>
+          </div>
+          <div id="fb-c2" class="hidden p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: PENDING — Forwarder A view -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50" onclick="toggle('c3')">
+        <div class="flex items-center gap-3">
+          <span class="text-blue-600">✈</span>
+          <div>
+            <p class="font-bold text-slate-800">TG-00512877</p>
+            <p class="text-xs text-slate-500">TG409 · BKK → SIN</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="badge-pending inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold">
+            รอ AWB <span class="ml-1 opacity-60">(Pending)</span>
+          </span>
+          <span class="font-mono text-sm font-semibold text-slate-700">0.024875 ETH</span>
+          <span id="arrow-c3">▾</span>
+        </div>
+      </div>
+      <div id="c3" class="hidden border-t border-slate-100 p-4 space-y-4 fade-in">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">Forwarder A (ไทย)</p><p class="font-mono text-sm text-slate-700">0x71aB…c4F2</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">Forwarder B (สิงคโปร์)</p><p class="font-mono text-sm text-slate-700">0x55Fa…2cB8</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">ล็อคเงิน</p><p class="text-sm text-slate-700">0.024875 ETH</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">สินค้า</p><p class="text-sm text-slate-700">Auto Parts - 80kg</p></div>
+          <div><p class="text-xs font-semibold text-slate-400 uppercase">สร้างเมื่อ</p><p class="text-sm text-slate-700">9 พ.ค. 2569 14:00</p></div>
+        </div>
+
+        <!-- Escrow status banner -->
+        <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800 flex items-start gap-2">
+          <span class="text-lg leading-none">🔒</span>
+          <div>
+            <p class="font-semibold">เงินถูกล็อคใน Smart Contract แล้ว!</p>
+            <p class="text-xs mt-0.5 opacity-80">คุณสามารถส่งเอกสาร AWB ได้อย่างปลอดภัย — เงินจะปล่อยให้คุณทันทีที่ฝั่งสิงคโปร์ยืนยัน</p>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <p class="text-sm font-medium text-slate-700">คุณคือ Forwarder A — ส่งเอกสาร AWB เพื่อรับเงิน</p>
+          <textarea id="awb-content"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 h-20 resize-none"
+            placeholder="วาง AWB document content ที่นี่ (จะถูก hash ก่อนบันทึก)"></textarea>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="mockAction(this,'ส่ง AWB Hash ขึ้น Blockchain สำเร็จ ✓')"
+              class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 text-sm">
+              📄 ส่ง AWB Hash ขึ้น Blockchain
+            </button>
+            <button onclick="mockAction(this,'แจ้งข้อพิพาทแล้ว')"
+              class="flex items-center gap-2 px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 text-sm">
+              ⚠ แจ้งข้อพิพาท
+            </button>
+          </div>
+          <div id="fb-c3" class="hidden p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ CREATE TAB -->
+  <div id="pane-create" class="hidden fade-in">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+      <div class="flex items-center gap-2 mb-5">
+        <span class="text-blue-600 text-xl">✈</span>
+        <h2 class="text-lg font-bold text-slate-800">สร้างรายการขนส่งใหม่</h2>
+        <span class="text-xs text-slate-500">(Forwarder B — สิงคโปร์)</span>
+      </div>
+
+      <form onsubmit="submitForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">AWB Number</label>
+          <input class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="เช่น TG-12345678" required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Flight Number</label>
+          <input class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="เช่น TG401" required />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Forwarder A Address (ไทย)</label>
+          <input class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="0x..." required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">ต้นทาง (Origin IATA)</label>
+          <input value="BKK" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">ปลายทาง (Destination IATA)</label>
+          <input value="SIN" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">รายละเอียดสินค้า</label>
+          <input class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="เช่น Electronics - 100kg" required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">จำนวนเงิน (ETH)</label>
+          <input type="number" step="0.001" min="0.001" placeholder="0.05"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+          <p class="text-xs text-slate-400 mt-1">ค่าธรรมเนียม Platform 0.5% จะถูกหักอัตโนมัติ</p>
+        </div>
+        <div class="flex items-end">
+          <button type="submit" id="submitBtn"
+            class="w-full flex justify-center items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 text-sm">
+            🔒 ล็อคเงินใน Escrow
+          </button>
+        </div>
+        <div id="form-feedback" class="sm:col-span-2 hidden p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
+          ✓ สร้างรายการสำเร็จ! Transaction ถูกส่งไปยัง Blockchain แล้ว
+        </div>
+      </form>
+    </div>
+  </div>
+
+</main>
+
+<footer class="text-center text-xs text-slate-400 py-6">
+  Air Freight Escrow · Blockchain-Based Trust System · Ethereum Sepolia Testnet
+</footer>
+
+<script>
+  // ── Wallet toggle ──────────────────────────────────────────────────────────
+  let connected = false;
+  function toggleWallet() {
+    connected = !connected;
+    document.getElementById('walletBtn').classList.toggle('hidden', connected);
+    const el = document.getElementById('walletConnected');
+    if (connected) el.classList.replace('hidden','flex');
+    else el.classList.replace('flex','hidden');
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function showTab(name) {
+    ['list','create'].forEach(t => {
+      document.getElementById('pane-'+t).classList.add('hidden');
+      const btn = document.getElementById('tab-'+t);
+      btn.className = 'px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-colors';
+    });
+    document.getElementById('pane-'+name).classList.remove('hidden');
+    document.getElementById('pane-'+name).classList.add('fade-in');
+    const active = document.getElementById('tab-'+name);
+    active.className = 'px-4 py-2 text-sm font-medium border-b-2 border-blue-600 text-blue-600 transition-colors';
+  }
+
+  // ── Card expand/collapse ───────────────────────────────────────────────────
+  function toggle(id) {
+    const el = document.getElementById(id);
+    const arrow = document.getElementById('arrow-'+id);
+    const hidden = el.classList.toggle('hidden');
+    arrow.textContent = hidden ? '▾' : '▴';
+    if (!hidden) el.classList.add('fade-in');
+  }
+
+  // ── Mock blockchain action ─────────────────────────────────────────────────
+  function mockAction(btn, msg) {
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="w-4 h-4 spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> กำลังส่ง Transaction...';
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+      // Find feedback div
+      const card = btn.closest('[id^="c"]');
+      if (card) {
+        const fbId = 'fb-' + card.id;
+        const fb = document.getElementById(fbId);
+        if (fb) { fb.textContent = '✓ ' + msg; fb.classList.remove('hidden'); }
+      }
+    }, 1800);
+  }
+
+  // ── Create form submit ─────────────────────────────────────────────────────
+  function submitForm(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const fb  = document.getElementById('form-feedback');
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="w-4 h-4 spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> กำลังล็อคเงิน...';
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.innerHTML = '🔒 ล็อคเงินใน Escrow';
+      fb.classList.remove('hidden');
+      fb.classList.add('fade-in');
+    }, 2000);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test\" && mkdir -p contracts scripts test oracle frontend && ls)",
+      "Bash(npm install *)",
+      "Bash(npx hardhat *)",
+      "Bash(open \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/preview.html\")",
+      "Bash(mkdir -p \"/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/oracle/mock-api\" && echo \"done\")"
+    ],
+    "additionalDirectories": [
+      "/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test",
+      "/Users/apinop/Library/CloudStorage/OneDrive-Personal/Nida/project blockchain/test/oracle"
+    ]
+  }
+}

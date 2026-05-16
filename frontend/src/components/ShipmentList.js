@@ -1,0 +1,146 @@
+"use client";
+import { useState, useEffect, useCallback } from "react";
+import { RefreshCw, PackageSearch, Zap } from "lucide-react";
+import { getContract, getEventContract } from "../lib/contract";
+import ShipmentCard from "./ShipmentCard";
+
+const EVENT_MESSAGES = {
+  ShipmentCreated:  (awb) => `✈ สร้างรายการใหม่ — ${awb}`,
+  AWBSubmitted:     (awb) => `📄 ส่ง AWB แล้ว — ${awb}`,
+  RCFConfirmed:     (awb) => `✅ ยืนยัน RCF แล้ว — ${awb}`,
+  PaymentReleased:  (awb) => `💰 ปล่อยเงินสำเร็จ — ${awb}`,
+  Refunded:         (awb) => `↩ คืนเงินแล้ว — ${awb}`,
+  DisputeRaised:    (awb) => `⚠️ มีการแจ้งพิพาท — ${awb}`,
+  DisputeResolved:  (awb) => `🔨 พิพาทสิ้นสุด — ${awb}`,
+};
+
+export default function ShipmentList({ currentAccount }) {
+  const [shipments, setShipments] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState("all"); // all | mine
+  const [notifications, setNotifications] = useState([]); // live event feed
+
+  const fetchShipments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const contract = await getContract(false);
+      const awbNumbers = await contract.getAllShipments();
+      const results = await Promise.all(
+        awbNumbers.map((awb) => contract.getShipment(awb))
+      );
+      setShipments(results.reverse()); // newest first
+    } catch (err) {
+      console.error("Failed to load shipments:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Subscribe to all contract events for real-time updates
+  useEffect(() => {
+    const contract = getEventContract();
+    if (!contract) return;
+
+    function handleEvent(eventName, awb) {
+      const message = EVENT_MESSAGES[eventName]?.(awb) ?? `${eventName} — ${awb}`;
+      const id = Date.now() + Math.random();
+      setNotifications((prev) => [{ id, message }, ...prev].slice(0, 5));
+      setTimeout(() => setNotifications((prev) => prev.filter((n) => n.id !== id)), 6000);
+      fetchShipments();
+    }
+
+    contract.on("ShipmentCreated",  (awb) => handleEvent("ShipmentCreated", awb));
+    contract.on("AWBSubmitted",     (awb) => handleEvent("AWBSubmitted", awb));
+    contract.on("RCFConfirmed",     (awb) => handleEvent("RCFConfirmed", awb));
+    contract.on("PaymentReleased",  (awb) => handleEvent("PaymentReleased", awb));
+    contract.on("Refunded",         (awb) => handleEvent("Refunded", awb));
+    contract.on("DisputeRaised",    (awb) => handleEvent("DisputeRaised", awb));
+    contract.on("DisputeResolved",  (awb) => handleEvent("DisputeResolved", awb));
+
+    return () => { contract.removeAllListeners(); };
+  }, [fetchShipments]);
+
+  useEffect(() => {
+    fetchShipments();
+  }, [fetchShipments]);
+
+  const filtered = filter === "mine"
+    ? shipments.filter(
+        (s) =>
+          s.forwarderA?.toLowerCase() === currentAccount?.toLowerCase() ||
+          s.forwarderB?.toLowerCase() === currentAccount?.toLowerCase()
+      )
+    : shipments;
+
+  return (
+    <div>
+      {/* Live event notifications */}
+      {notifications.length > 0 && (
+        <div className="space-y-1.5 mb-4">
+          {notifications.map((n) => (
+            <div
+              key={n.id}
+              className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800 animate-pulse"
+            >
+              <Zap size={14} className="shrink-0 text-blue-500" />
+              <span className="font-medium">Live:</span>
+              <span>{n.message}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Toolbar */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setFilter("all")}
+            className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
+              filter === "all" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            ทั้งหมด ({shipments.length})
+          </button>
+          {currentAccount && (
+            <button
+              onClick={() => setFilter("mine")}
+              className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
+                filter === "mine" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              ของฉัน
+            </button>
+          )}
+        </div>
+        <button onClick={fetchShipments} className="btn-secondary" disabled={loading}>
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          รีเฟรช
+        </button>
+      </div>
+
+      {/* List */}
+      {loading && filtered.length === 0 ? (
+        <div className="text-center py-12 text-slate-500">
+          <RefreshCw size={24} className="animate-spin mx-auto mb-2" />
+          กำลังโหลด...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-12 text-slate-400">
+          <PackageSearch size={32} className="mx-auto mb-2 opacity-50" />
+          <p className="text-sm">ยังไม่มีรายการขนส่ง</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((s) => (
+            <ShipmentCard
+              key={s.awbNumber}
+              shipment={s}
+              currentAccount={currentAccount}
+              onRefresh={fetchShipments}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
