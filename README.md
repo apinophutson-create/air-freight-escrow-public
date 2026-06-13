@@ -159,9 +159,9 @@ frontend/.env.local   frontend/.next/      cache/
 ## เครือข่าย
 
 - **Blockchain:** Ethereum Sepolia Testnet (chainId `11155111`)
-- **FreightEscrowV2:** [`0x030c8953461Af77ABc2Cb8D8B1a246B5835fEA6C`](https://sepolia.etherscan.io/address/0x030c8953461Af77ABc2Cb8D8B1a246B5835fEA6C)
-- **CargoX (CGX) token:** [`0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c`](https://sepolia.etherscan.io/address/0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c)
-- **Platform Fee:** 0.5% · **Oracle threshold:** M-of-N (demo M=1)
+- **FreightEscrowV2** (verified ✓): [`0x030c8953461Af77ABc2Cb8D8B1a246B5835fEA6C`](https://sepolia.etherscan.io/address/0x030c8953461Af77ABc2Cb8D8B1a246B5835fEA6C#code)
+- **CargoX (CGX) token** (verified ✓): [`0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c`](https://sepolia.etherscan.io/address/0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c#code)
+- **Platform Fee:** 0.5% · **Oracle threshold:** M-of-N (live demo M=1; M≥2 tested in `test/FreightEscrowV2.test.js` and settable via `setRequiredConfirmations`)
 - **V1 (legacy, ETH-based):** `0x58Ed8b8EEd6E27525999845a1564DF8190671f06`
 
 See the research paper draft: [paper/freight-escrow-paper.md](paper/freight-escrow-paper.md) · analysis artifacts in [paper/reports/](paper/reports/).
