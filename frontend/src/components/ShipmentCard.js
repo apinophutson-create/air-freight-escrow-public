@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ethers } from "ethers";
 import {
   FileText, CheckCircle2, AlertTriangle, RotateCcw,
-  ChevronDown, ChevronUp, Loader2, ExternalLink
+  ChevronDown, ChevronUp, Loader2, ExternalLink, Plane
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import { getContract, formatEth, shortenAddress, formatDate, hashDocument } from "../lib/contract";
@@ -44,6 +44,29 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   function confirmByB()  { act((c) => c.confirmByForwarderB(s.awbNumber)); }
   function raiseDispute(){ act((c) => c.raiseDispute(s.awbNumber)); }
   function claimTimeout(){ act((c) => c.claimTimeout(s.awbNumber)); }
+
+  // Demo trigger — เรียก serverless Oracle (server เซ็น tx ด้วย oracle wallet)
+  // จำลองว่าสายการบินยืนยันสถานะ RCF → contract ปล่อยเงินอัตโนมัติ ผู้กดไม่เสีย gas
+  async function simulateRCF() {
+    setError("");
+    setTxHash("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/oracle/confirm-rcf", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ awbNumber: s.awbNumber }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "ปล่อยเงินไม่สำเร็จ");
+      setTxHash(data.txHash);
+      onRefresh?.();
+    } catch (err) {
+      setError(err.message || "ปล่อยเงินไม่สำเร็จ");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="card overflow-hidden">
@@ -139,6 +162,25 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
                 <RotateCcw size={14} />
                 คืนเงิน (หมดเวลา 7 วัน)
               </button>
+            )}
+
+            {/* Demo / Oracle simulation — ปุ่มทดสอบในหน้าเดียว (status 0=Pending, 1=AWB) */}
+            {(Number(s.status) === 0 || Number(s.status) === 1) && (
+              <div className="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 p-3 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-sky-700">
+                  <Plane size={14} />
+                  โหมดทดสอบ — จำลองสายการบิน (Oracle)
+                </div>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  กดเพื่อจำลองว่าสายการบินยืนยันสถานะ <strong>RCF</strong> (สินค้าถึงปลายทาง) —
+                  ระบบ Oracle บนเซิร์ฟเวอร์จะเรียก <code>confirmRCF()</code> ให้ Smart Contract ปล่อยเงินอัตโนมัติ
+                  (ไม่ต้องรัน oracle แยก · ผู้กดไม่เสีย gas)
+                </p>
+                <button className="btn-primary w-full justify-center" onClick={simulateRCF} disabled={loading}>
+                  {loading ? <Loader2 size={14} className="animate-spin" /> : <Plane size={14} />}
+                  🛫 จำลองสายการบินยืนยัน RCF → ปล่อยเงิน
+                </button>
+              </div>
             )}
           </div>
 

@@ -17,7 +17,7 @@ const EVENT_MESSAGES = {
 export default function ShipmentList({ currentAccount }) {
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState("all"); // all | mine
+  const [filter, setFilter] = useState("mine"); // all | mine — default ของฉัน เพื่อความเป็นส่วนตัว
   const [notifications, setNotifications] = useState([]); // live event feed
 
   const fetchShipments = useCallback(async () => {
@@ -119,7 +119,13 @@ export default function ShipmentList({ currentAccount }) {
       </div>
 
       {/* List */}
-      {loading && filtered.length === 0 ? (
+      {filter === "mine" && !currentAccount ? (
+        <div className="text-center py-12 text-slate-400">
+          <PackageSearch size={32} className="mx-auto mb-2 opacity-50" />
+          <p className="text-sm">เชื่อมต่อ MetaMask เพื่อดูรายการของคุณ</p>
+          <p className="text-xs mt-1 text-slate-300">หรือกด “ทั้งหมด” เพื่อดูรายการสาธารณะทั้งหมด</p>
+        </div>
+      ) : loading && filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-500">
           <RefreshCw size={24} className="animate-spin mx-auto mb-2" />
           กำลังโหลด...

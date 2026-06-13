@@ -5,6 +5,7 @@ import WalletConnect from "../components/WalletConnect";
 import CreateShipmentForm from "../components/CreateShipmentForm";
 import ShipmentList from "../components/ShipmentList";
 import StatsBar from "../components/StatsBar";
+import PassphraseGate from "../components/PassphraseGate";
 import { CONTRACT_ADDRESS } from "../lib/contract";
 
 export default function Home() {
@@ -16,6 +17,7 @@ export default function Home() {
   function refresh() { setRefreshKey((k) => k + 1); setTab("list"); }
 
   return (
+    <PassphraseGate>
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
@@ -169,6 +171,7 @@ export default function Home() {
         </div>
       </footer>
     </div>
+    </PassphraseGate>
   );
 }
 
