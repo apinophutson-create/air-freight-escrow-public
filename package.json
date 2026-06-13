@@ -7,6 +7,11 @@
     "test": "hardhat test",
     "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
     "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:cgx": "hardhat run scripts/deployCGX.js --network sepolia",
+    "deploy:v2": "hardhat run scripts/deployV2.js --network sepolia",
+    "deploy:v2:local": "hardhat run scripts/deployV2.js --network localhost",
+    "test:gas": "REPORT_GAS=true hardhat test",
+    "coverage": "hardhat coverage",
     "node": "hardhat node"
   },
   "devDependencies": {
