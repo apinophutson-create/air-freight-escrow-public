@@ -10,6 +10,7 @@
     "deploy:cgx": "hardhat run scripts/deployCGX.js --network sepolia",
     "deploy:v2": "hardhat run scripts/deployV2.js --network sepolia",
     "deploy:v2:local": "hardhat run scripts/deployV2.js --network localhost",
+    "smoke:v2": "hardhat run scripts/smokeTestV2.js --network sepolia",
     "test:gas": "REPORT_GAS=true hardhat test",
     "coverage": "hardhat coverage",
     "node": "hardhat node"

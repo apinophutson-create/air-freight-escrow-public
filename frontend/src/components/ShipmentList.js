@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, PackageSearch, Zap } from "lucide-react";
-import { getContract, getEventContract } from "../lib/contract";
+import { RefreshCw, PackageSearch, Zap, Wallet, Loader2 } from "lucide-react";
+import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 import ShipmentCard from "./ShipmentCard";
 
 const EVENT_MESSAGES = {
@@ -19,6 +19,8 @@ export default function ShipmentList({ currentAccount }) {
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState("mine"); // all | mine — default ของฉัน เพื่อความเป็นส่วนตัว
   const [notifications, setNotifications] = useState([]); // live event feed
+  const [pending, setPending] = useState(0n);   // pending withdrawal balance
+  const [withdrawing, setWithdrawing] = useState(false);
 
   const fetchShipments = useCallback(async () => {
     setLoading(true);
@@ -29,12 +31,29 @@ export default function ShipmentList({ currentAccount }) {
         awbNumbers.map((awb) => contract.getShipment(awb))
       );
       setShipments(results.reverse()); // newest first
+      if (currentAccount) {
+        try { setPending(await contract.pendingWithdrawals(currentAccount)); } catch {}
+      }
     } catch (err) {
       console.error("Failed to load shipments:", err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentAccount]);
+
+  async function withdraw() {
+    setWithdrawing(true);
+    try {
+      const contract = await getContract(true);
+      const tx = await contract.withdraw();
+      await tx.wait();
+      await fetchShipments();
+    } catch (err) {
+      console.error("Withdraw failed:", err);
+    } finally {
+      setWithdrawing(false);
+    }
+  }
 
   // Subscribe to all contract events for real-time updates
   useEffect(() => {
@@ -87,6 +106,20 @@ export default function ShipmentList({ currentAccount }) {
               <span>{n.message}</span>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Pending withdrawal banner (pull-over-push) */}
+      {pending > 0n && (
+        <div className="flex items-center justify-between gap-3 mb-4 p-3 rounded-lg bg-green-50 border border-green-200">
+          <div className="flex items-center gap-2 text-sm text-green-800">
+            <Wallet size={16} className="text-green-600" />
+            คุณมีเงินที่ถอนได้: <strong>{formatToken(pending)} {TOKEN_SYMBOL}</strong>
+          </div>
+          <button className="btn-primary" onClick={withdraw} disabled={withdrawing}>
+            {withdrawing ? <Loader2 size={14} className="animate-spin" /> : <Wallet size={14} />}
+            ถอนเงิน (Withdraw)
+          </button>
         </div>
       )}
 

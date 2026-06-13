@@ -49,7 +49,6 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   function confirmByB()  { act((c) => c.confirmByForwarderB(s.awbNumber)); }
   function raiseDispute(){ act((c) => c.raiseDispute(s.awbNumber)); }
   function claimTimeout(){ act((c) => c.claimTimeout(s.awbNumber)); }
-  function withdraw()    { act((c) => c.withdraw()); }
 
   const status = Number(s.status);
 
@@ -140,17 +139,11 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
               </div>
             )}
 
-            {/* Withdraw (pull-over-push) — payee pulls credited funds */}
+            {/* Released/refunded note — withdrawal is offered globally in the list banner */}
             {((isForwarderA && status === 3) || (isForwarderB && status === 4)) && (
-              <div className="rounded-lg bg-green-50 border border-green-200 p-3 space-y-2">
-                <p className="text-sm text-green-800">
-                  {status === 3 ? "เงินถูกปล่อยให้คุณแล้ว" : "เงินถูกคืนให้คุณแล้ว"} — กดถอนเข้ากระเป๋า ({TOKEN_SYMBOL})
-                </p>
-                <button className="btn-primary" onClick={withdraw} disabled={loading}>
-                  {loading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                  ถอนเงิน (Withdraw)
-                </button>
-              </div>
+              <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3">
+                {status === 3 ? "เงินถูกปล่อยให้คุณแล้ว" : "เงินถูกคืนให้คุณแล้ว"} — กดปุ่ม “ถอนเงิน” ด้านบนเพื่อรับเข้ากระเป๋า ({TOKEN_SYMBOL})
+              </p>
             )}
 
             {/* Raise Dispute */}
