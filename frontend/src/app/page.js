@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Plane, Lock, FileCheck, Zap, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
+import Link from "next/link";
+import { Plane, Lock, FileCheck, Zap, ArrowRight, ChevronDown, ChevronUp, Radio } from "lucide-react";
 import WalletConnect from "../components/WalletConnect";
 import CreateShipmentForm from "../components/CreateShipmentForm";
 import ShipmentList from "../components/ShipmentList";
 import StatsBar from "../components/StatsBar";
-import PassphraseGate from "../components/PassphraseGate";
 import { CONTRACT_ADDRESS } from "../lib/contract";
 
 export default function Home() {
@@ -17,7 +17,6 @@ export default function Home() {
   function refresh() { setRefreshKey((k) => k + 1); setTab("list"); }
 
   return (
-    <PassphraseGate>
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
@@ -31,7 +30,12 @@ export default function Home() {
               <p className="text-xs text-slate-500">Blockchain Payment System · Sepolia Testnet</p>
             </div>
           </div>
-          <WalletConnect onConnected={setAccount} />
+          <div className="flex items-center gap-3">
+            <Link href="/oracle" className="btn-secondary text-sm hidden sm:flex">
+              <Radio size={14} /> Oracle Panel
+            </Link>
+            <WalletConnect onConnected={setAccount} />
+          </div>
         </div>
       </header>
 
@@ -72,7 +76,7 @@ export default function Home() {
                   title="ล็อคเงิน"
                   who="Forwarder B"
                   details={[
-                    "B สร้าง shipment และล็อคเงิน ETH เข้า Smart Contract",
+                    "B สร้าง shipment และล็อคเงิน (stablecoin CGX) เข้า Smart Contract",
                     "A เห็นว่าเงินอยู่ใน contract แน่นอน ไม่หายไปไหน",
                     "ไม่มีธนาคารกลาง ไม่ต้องส่ง Swift transfer",
                   ]}
@@ -112,7 +116,7 @@ export default function Home() {
                   who="Smart Contract"
                   details={[
                     "Contract ตรวจเจอสถานะ RCF → ปล่อยเงินทันที",
-                    "A ได้รับ ETH โดยอัตโนมัติ ไม่ต้องรอ B กด",
+                    "A ได้รับเงิน CGX อัตโนมัติ (กดถอนเข้ากระเป๋า) ไม่ต้องรอ B กด",
                     "มีประวัติบน blockchain ตรวจสอบได้ตลอด",
                   ]}
                 />
@@ -142,7 +146,7 @@ export default function Home() {
 
         {/* Content */}
         {tab === "create" && account ? (
-          <CreateShipmentForm onCreated={refresh} />
+          <CreateShipmentForm account={account} onCreated={refresh} />
         ) : (
           <ShipmentList key={refreshKey} currentAccount={account} />
         )}
@@ -171,7 +175,6 @@ export default function Home() {
         </div>
       </footer>
     </div>
-    </PassphraseGate>
   );
 }
 

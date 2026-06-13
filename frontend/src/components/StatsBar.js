@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ethers } from "ethers";
 import { Package, TrendingUp, Shield } from "lucide-react";
-import { getContract, formatEth } from "../lib/contract";
+import { getContract, formatToken } from "../lib/contract";
 
 export default function StatsBar() {
   const [stats, setStats] = useState({ count: 0, fees: "0" });
@@ -17,7 +17,7 @@ export default function StatsBar() {
         ]);
         setStats({
           count: Number(count),
-          fees: formatEth(fees),
+          fees: formatToken(fees),
         });
       } catch {}
     }

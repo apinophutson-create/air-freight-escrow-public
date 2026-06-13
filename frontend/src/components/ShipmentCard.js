@@ -2,15 +2,18 @@
 import { useState } from "react";
 import { ethers } from "ethers";
 import {
-  FileText, CheckCircle2, AlertTriangle, RotateCcw,
-  ChevronDown, ChevronUp, Loader2, ExternalLink, Plane
+  FileText, CheckCircle2, XCircle, AlertTriangle, RotateCcw,
+  ChevronDown, ChevronUp, Loader2, ExternalLink, ShieldCheck,
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
-import { getContract, formatEth, shortenAddress, formatDate, hashDocument } from "../lib/contract";
+import {
+  getContract, formatToken, shortenAddress, formatDate, hashDocument, TOKEN_SYMBOL,
+} from "../lib/contract";
 
 export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   const [expanded, setExpanded] = useState(false);
-  const [awbContent, setAwbContent] = useState("");
+  const [awbContent, setAwbContent] = useState("");      // A: document to submit
+  const [verifyContent, setVerifyContent] = useState(""); // B: document to verify
   const [loading, setLoading] = useState(false);
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
@@ -18,11 +21,14 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   const s = shipment;
   const isForwarderA = currentAccount?.toLowerCase() === s.forwarderA?.toLowerCase();
   const isForwarderB = currentAccount?.toLowerCase() === s.forwarderB?.toLowerCase();
+  const hasDocHash = s.awbDocHash && s.awbDocHash !== ethers.ZeroHash;
+
+  // B-side AWB hash verification (off-chain doc vs on-chain hash)
+  const computedHash = verifyContent.trim() ? hashDocument(verifyContent) : null;
+  const hashMatches = computedHash && hasDocHash && computedHash.toLowerCase() === s.awbDocHash.toLowerCase();
 
   async function act(fn) {
-    setError("");
-    setTxHash("");
-    setLoading(true);
+    setError(""); setTxHash(""); setLoading(true);
     try {
       const contract = await getContract(true);
       const tx = await fn(contract);
@@ -40,41 +46,18 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
     if (!awbContent.trim()) { setError("กรุณากรอกเนื้อหา AWB"); return; }
     act((c) => c.submitAWB(s.awbNumber, hashDocument(awbContent)));
   }
-
   function confirmByB()  { act((c) => c.confirmByForwarderB(s.awbNumber)); }
   function raiseDispute(){ act((c) => c.raiseDispute(s.awbNumber)); }
   function claimTimeout(){ act((c) => c.claimTimeout(s.awbNumber)); }
+  function withdraw()    { act((c) => c.withdraw()); }
 
-  // Demo trigger — เรียก serverless Oracle (server เซ็น tx ด้วย oracle wallet)
-  // จำลองว่าสายการบินยืนยันสถานะ RCF → contract ปล่อยเงินอัตโนมัติ ผู้กดไม่เสีย gas
-  async function simulateRCF() {
-    setError("");
-    setTxHash("");
-    setLoading(true);
-    try {
-      const res = await fetch("/api/oracle/confirm-rcf", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ awbNumber: s.awbNumber }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "ปล่อยเงินไม่สำเร็จ");
-      setTxHash(data.txHash);
-      onRefresh?.();
-    } catch (err) {
-      setError(err.message || "ปล่อยเงินไม่สำเร็จ");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const status = Number(s.status);
 
   return (
     <div className="card overflow-hidden">
       {/* Header */}
-      <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50 transition-colors"
-        onClick={() => setExpanded(!expanded)}
-      >
+      <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50 transition-colors"
+        onClick={() => setExpanded(!expanded)}>
         <div className="flex items-center gap-3 min-w-0">
           <div className="text-blue-600 shrink-0">✈</div>
           <div className="min-w-0">
@@ -83,9 +66,9 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <StatusBadge status={Number(s.status)} />
+          <StatusBadge status={status} />
           <span className="font-mono text-sm font-semibold text-slate-700">
-            {formatEth(s.amount)} ETH
+            {formatToken(s.amount)} {TOKEN_SYMBOL}
           </span>
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
@@ -94,18 +77,18 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
       {/* Detail */}
       {expanded && (
         <div className="border-t border-slate-100 p-4 space-y-4">
-          {/* Info grid */}
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
-            <InfoRow label="Forwarder A (ไทย)" value={shortenAddress(s.forwarderA)} mono />
-            <InfoRow label="Forwarder B (สิงคโปร์)" value={shortenAddress(s.forwarderB)} mono />
-            <InfoRow label="ล็อคเงิน" value={`${formatEth(s.amount)} ETH`} />
-            <InfoRow label="ค่าธรรมเนียม" value={`${formatEth(s.platformFee)} ETH`} />
+            <InfoRow label="Forwarder A (ผู้รับเงิน)" value={shortenAddress(s.forwarderA)} mono />
+            <InfoRow label="Forwarder B (ผู้จ่ายเงิน)" value={shortenAddress(s.forwarderB)} mono />
+            <InfoRow label="ล็อคเงิน" value={`${formatToken(s.amount)} ${TOKEN_SYMBOL}`} />
+            <InfoRow label="ค่าธรรมเนียม" value={`${formatToken(s.platformFee)} ${TOKEN_SYMBOL}`} />
             <InfoRow label="สินค้า" value={s.cargoDescription} />
             <InfoRow label="สร้างเมื่อ" value={formatDate(s.createdAt)} />
-            {s.awbSubmittedAt > 0n && (
-              <InfoRow label="ส่ง AWB เมื่อ" value={formatDate(s.awbSubmittedAt)} />
+            {s.awbSubmittedAt > 0n && <InfoRow label="ส่ง AWB เมื่อ" value={formatDate(s.awbSubmittedAt)} />}
+            {status === 1 && (
+              <InfoRow label="RCF attestations" value={`${Number(s.confirmations)} ยืนยันแล้ว`} />
             )}
-            {s.awbDocHash && s.awbDocHash !== ethers.ZeroHash && (
+            {hasDocHash && (
               <div className="col-span-2">
                 <span className="text-xs font-semibold text-slate-500 uppercase">AWB Doc Hash</span>
                 <p className="font-mono text-xs text-slate-600 break-all mt-0.5">{s.awbDocHash}</p>
@@ -117,17 +100,12 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
           <div className="space-y-3 pt-2 border-t border-slate-100">
 
             {/* Forwarder A: Submit AWB */}
-            {isForwarderA && Number(s.status) === 0 && (
+            {isForwarderA && status === 0 && (
               <div className="space-y-2">
-                <p className="text-sm font-medium text-slate-700">
-                  คุณเห็นว่าเงินถูกล็อคแล้ว — ส่งเอกสาร AWB เพื่อรับเงิน
-                </p>
-                <textarea
-                  className="input h-20 resize-none"
+                <p className="text-sm font-medium text-slate-700">คุณเห็นว่าเงินถูกล็อคแล้ว — ส่งเอกสาร AWB เพื่อรับเงิน</p>
+                <textarea className="input h-20 resize-none"
                   placeholder="วาง AWB document content ที่นี่ (จะถูก hash ก่อนบันทึก)"
-                  value={awbContent}
-                  onChange={(e) => setAwbContent(e.target.value)}
-                />
+                  value={awbContent} onChange={(e) => setAwbContent(e.target.value)} />
                 <button className="btn-primary" onClick={submitAWB} disabled={loading}>
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
                   ส่ง AWB Hash ขึ้น Blockchain
@@ -135,12 +113,26 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
               </div>
             )}
 
-            {/* Forwarder B: Confirm receipt */}
-            {isForwarderB && Number(s.status) === 1 && (
-              <div>
-                <p className="text-sm font-medium text-slate-700 mb-2">
-                  ได้รับ AWB เรียบร้อย — ยืนยันเพื่อปล่อยเงินให้ Forwarder A
+            {/* Forwarder B: verify AWB doc + confirm receipt */}
+            {isForwarderB && status === 1 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-slate-700">
+                  ตรวจสอบเอกสาร AWB ที่ A ส่งมา (นอก chain) ว่าตรงกับ hash บน chain ไหม ก่อนยืนยันปล่อยเงิน
                 </p>
+                <textarea className="input h-20 resize-none"
+                  placeholder="วางเอกสาร AWB ที่ได้รับจาก Forwarder A เพื่อตรวจสอบ"
+                  value={verifyContent} onChange={(e) => setVerifyContent(e.target.value)} />
+                {computedHash && (
+                  hashMatches ? (
+                    <p className="text-xs text-green-700 flex items-center gap-1">
+                      <ShieldCheck size={14} /> เอกสารตรงกับ hash บน blockchain ✓ (เอกสารไม่ถูกแก้ไข)
+                    </p>
+                  ) : (
+                    <p className="text-xs text-red-600 flex items-center gap-1">
+                      <XCircle size={14} /> ไม่ตรง! เอกสารถูกแก้ไขหรือไม่ใช่ฉบับเดียวกัน
+                    </p>
+                  )
+                )}
                 <button className="btn-success" onClick={confirmByB} disabled={loading}>
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   ยืนยันรับ AWB (ปล่อยเงิน)
@@ -148,60 +140,45 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
               </div>
             )}
 
+            {/* Withdraw (pull-over-push) — payee pulls credited funds */}
+            {((isForwarderA && status === 3) || (isForwarderB && status === 4)) && (
+              <div className="rounded-lg bg-green-50 border border-green-200 p-3 space-y-2">
+                <p className="text-sm text-green-800">
+                  {status === 3 ? "เงินถูกปล่อยให้คุณแล้ว" : "เงินถูกคืนให้คุณแล้ว"} — กดถอนเข้ากระเป๋า ({TOKEN_SYMBOL})
+                </p>
+                <button className="btn-primary" onClick={withdraw} disabled={loading}>
+                  {loading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                  ถอนเงิน (Withdraw)
+                </button>
+              </div>
+            )}
+
             {/* Raise Dispute */}
-            {(isForwarderA || isForwarderB) && (Number(s.status) === 0 || Number(s.status) === 1) && (
+            {(isForwarderA || isForwarderB) && (status === 0 || status === 1) && (
               <button className="btn-danger" onClick={raiseDispute} disabled={loading}>
-                <AlertTriangle size={14} />
-                แจ้งข้อพิพาท
+                <AlertTriangle size={14} /> แจ้งข้อพิพาท
               </button>
             )}
 
             {/* Timeout */}
-            {isForwarderB && Number(s.status) === 0 && (
+            {isForwarderB && status === 0 && (
               <button className="btn-secondary" onClick={claimTimeout} disabled={loading}>
-                <RotateCcw size={14} />
-                คืนเงิน (หมดเวลา 7 วัน)
+                <RotateCcw size={14} /> คืนเงิน (หมดเวลา 7 วัน)
               </button>
-            )}
-
-            {/* Demo / Oracle simulation — ปุ่มทดสอบในหน้าเดียว (status 0=Pending, 1=AWB) */}
-            {(Number(s.status) === 0 || Number(s.status) === 1) && (
-              <div className="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 p-3 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-sky-700">
-                  <Plane size={14} />
-                  โหมดทดสอบ — จำลองสายการบิน (Oracle)
-                </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  กดเพื่อจำลองว่าสายการบินยืนยันสถานะ <strong>RCF</strong> (สินค้าถึงปลายทาง) —
-                  ระบบ Oracle บนเซิร์ฟเวอร์จะเรียก <code>confirmRCF()</code> ให้ Smart Contract ปล่อยเงินอัตโนมัติ
-                  (ไม่ต้องรัน oracle แยก · ผู้กดไม่เสีย gas)
-                </p>
-                <button className="btn-primary w-full justify-center" onClick={simulateRCF} disabled={loading}>
-                  {loading ? <Loader2 size={14} className="animate-spin" /> : <Plane size={14} />}
-                  🛫 จำลองสายการบินยืนยัน RCF → ปล่อยเงิน
-                </button>
-              </div>
             )}
           </div>
 
           {/* Feedback */}
           {txHash && (
             <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
-              <CheckCircle2 size={14} />
-              สำเร็จ!&nbsp;
-              <a
-                href={`https://sepolia.etherscan.io/tx/${txHash}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono underline flex items-center gap-1"
-              >
+              <CheckCircle2 size={14} /> สำเร็จ!&nbsp;
+              <a href={`https://sepolia.etherscan.io/tx/${txHash}`} target="_blank" rel="noreferrer"
+                className="font-mono underline flex items-center gap-1">
                 ดูบน Etherscan <ExternalLink size={12} />
               </a>
             </div>
           )}
-          {error && (
-            <p className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</p>
-          )}
+          {error && <p className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</p>}
         </div>
       )}
     </div>
