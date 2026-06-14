@@ -16,7 +16,7 @@ export default function Home() {
   function refresh() { setRefreshKey((k) => k + 1); setTab("list"); }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -41,7 +41,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 space-y-6">
 
         {/* Manual hint (mobile + quick access) */}
         <Link href="/manual" target="_blank" rel="noreferrer"
