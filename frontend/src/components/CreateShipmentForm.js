@@ -1,9 +1,9 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { PlaneTakeoff, Loader2, CheckCircle2, Coins, Droplet } from "lucide-react";
+import { PlaneTakeoff, Loader2, CheckCircle2, Coins, Droplet, PlusCircle } from "lucide-react";
 import {
   getContract, getTokenContract, parseToken, formatToken,
-  CONTRACT_ADDRESS, TOKEN_SYMBOL,
+  CONTRACT_ADDRESS, TOKEN_ADDRESS, TOKEN_SYMBOL, TOKEN_DECIMALS,
 } from "../lib/contract";
 
 const INITIAL = {
@@ -37,6 +37,18 @@ export default function CreateShipmentForm({ account, onCreated }) {
 
   function set(field) {
     return (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  }
+
+  async function addToWallet() {
+    setError("");
+    try {
+      await window.ethereum?.request({
+        method: "wallet_watchAsset",
+        params: { type: "ERC20", options: { address: TOKEN_ADDRESS, symbol: TOKEN_SYMBOL, decimals: TOKEN_DECIMALS } },
+      });
+    } catch (err) {
+      setError(err.message || "เพิ่ม token ไม่สำเร็จ");
+    }
   }
 
   async function getFaucet() {
@@ -105,6 +117,9 @@ export default function CreateShipmentForm({ account, onCreated }) {
             <button type="button" onClick={getFaucet} disabled={fauceting} className="btn-secondary text-xs py-1">
               {fauceting ? <Loader2 size={12} className="animate-spin" /> : <Droplet size={12} />}
               ขอ {TOKEN_SYMBOL} ฟรี
+            </button>
+            <button type="button" onClick={addToWallet} className="btn-secondary text-xs py-1" title="เพิ่ม CGX ใน MetaMask">
+              <PlusCircle size={12} /> เพิ่มใน MetaMask
             </button>
           </div>
         )}
