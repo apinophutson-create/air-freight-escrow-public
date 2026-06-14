@@ -27,6 +27,8 @@ export const ABI = [
   "function oracles(address) view returns (bool)",
   "function PLATFORM_FEE_BPS() view returns (uint256)",
   "function totalFeesCollected() view returns (uint256)",
+  "function owner() view returns (address)",
+  "function withdrawFees()",
   // Events
   "event ShipmentCreated(string indexed awbNumber, address indexed forwarderA, address indexed forwarderB, uint256 amount, string flightNumber, string origin, string destination)",
   "event AWBSubmitted(string indexed awbNumber, bytes32 awbDocHash, address submittedBy)",

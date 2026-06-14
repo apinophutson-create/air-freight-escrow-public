@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, PackageSearch, Zap, Wallet, Loader2 } from "lucide-react";
+import { RefreshCw, PackageSearch, Zap, Wallet, Loader2, TrendingUp } from "lucide-react";
 import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 import ShipmentCard from "./ShipmentCard";
 
@@ -21,6 +21,9 @@ export default function ShipmentList({ currentAccount }) {
   const [notifications, setNotifications] = useState([]); // live event feed
   const [pending, setPending] = useState(0n);   // pending withdrawal balance
   const [withdrawing, setWithdrawing] = useState(false);
+  const [isOwner, setIsOwner] = useState(false); // connected account is platform owner
+  const [fees, setFees] = useState(0n);          // totalFeesCollected (owner revenue)
+  const [withdrawingFees, setWithdrawingFees] = useState(false);
 
   const fetchShipments = useCallback(async () => {
     setLoading(true);
@@ -33,6 +36,13 @@ export default function ShipmentList({ currentAccount }) {
       setShipments(results.reverse()); // newest first
       if (currentAccount) {
         try { setPending(await contract.pendingWithdrawals(currentAccount)); } catch {}
+        try {
+          const [owner, collected] = await Promise.all([
+            contract.owner(), contract.totalFeesCollected(),
+          ]);
+          setIsOwner(owner.toLowerCase() === currentAccount.toLowerCase());
+          setFees(collected);
+        } catch {}
       }
     } catch (err) {
       console.error("Failed to load shipments:", err);
@@ -52,6 +62,20 @@ export default function ShipmentList({ currentAccount }) {
       console.error("Withdraw failed:", err);
     } finally {
       setWithdrawing(false);
+    }
+  }
+
+  async function withdrawFees() {
+    setWithdrawingFees(true);
+    try {
+      const contract = await getContract(true);
+      const tx = await contract.withdrawFees();
+      await tx.wait();
+      await fetchShipments();
+    } catch (err) {
+      console.error("Withdraw fees failed:", err);
+    } finally {
+      setWithdrawingFees(false);
     }
   }
 
@@ -123,16 +147,31 @@ export default function ShipmentList({ currentAccount }) {
         </div>
       )}
 
+      {/* Owner revenue panel — platform fee income (0.5% in CGX, not gas) */}
+      {isOwner && (
+        <div className="flex items-center justify-between gap-3 mb-4 p-3 rounded-lg bg-purple-50 border border-purple-200">
+          <div className="flex items-center gap-2 text-sm text-purple-800">
+            <TrendingUp size={16} className="text-purple-600" />
+            รายได้ Platform (ค่าธรรมเนียม 0.5% สะสม): <strong>{formatToken(fees)} {TOKEN_SYMBOL}</strong>
+          </div>
+          <button className="btn-primary" onClick={withdrawFees} disabled={withdrawingFees || fees === 0n}>
+            {withdrawingFees ? <Loader2 size={14} className="animate-spin" /> : <TrendingUp size={14} />}
+            ถอนค่าธรรมเนียม
+          </button>
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setFilter("all")}
+            title="บัญชีสาธารณะ — ข้อมูลบน blockchain เปิดให้ตรวจสอบได้ (auditability)"
             className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
               filter === "all" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
             }`}
           >
-            ทั้งหมด ({shipments.length})
+            บัญชีสาธารณะ ({shipments.length})
           </button>
           {currentAccount && (
             <button

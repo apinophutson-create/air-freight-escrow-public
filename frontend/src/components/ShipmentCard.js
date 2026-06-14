@@ -87,51 +87,61 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
             {status === 1 && (
               <InfoRow label="RCF attestations" value={`${Number(s.confirmations)} ยืนยันแล้ว`} />
             )}
-            {hasDocHash && (
-              <div className="col-span-2">
-                <span className="text-xs font-semibold text-slate-500 uppercase">AWB Doc Hash</span>
-                <p className="font-mono text-xs text-slate-600 break-all mt-0.5">{s.awbDocHash}</p>
-              </div>
-            )}
           </div>
+
+          {/* AWB commitment + public integrity verification (anyone can verify) */}
+          {hasDocHash && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <ShieldCheck size={14} className="text-indigo-500" />
+                เอกสาร AWB ผูกมัดบน blockchain แล้ว (tamper-evident)
+              </div>
+              <div className="text-xs text-slate-500 space-y-0.5">
+                <p>ผูกมัดโดย: <span className="font-mono">{shortenAddress(s.forwarderA)}</span> · เมื่อ {formatDate(s.awbSubmittedAt)}</p>
+                <p className="font-mono break-all">hash: {s.awbDocHash}</p>
+              </div>
+              <details className="text-xs">
+                <summary className="cursor-pointer text-indigo-600 select-none">ตรวจสอบเอกสาร (ใครก็ตรวจได้)</summary>
+                <textarea className="input h-16 resize-none mt-2"
+                  placeholder="วางเอกสาร/ข้อมูล AWB ที่ได้รับ เพื่อเทียบกับ hash บน chain"
+                  value={verifyContent} onChange={(e) => setVerifyContent(e.target.value)} />
+                {computedHash && (
+                  hashMatches ? (
+                    <p className="text-green-700 flex items-center gap-1 mt-1"><ShieldCheck size={14} /> ตรงกับ hash บน chain ✓ — เอกสารไม่ถูกแก้ไข</p>
+                  ) : (
+                    <p className="text-red-600 flex items-center gap-1 mt-1"><XCircle size={14} /> ไม่ตรง — เอกสารถูกแก้ไข หรือคนละฉบับ</p>
+                  )
+                )}
+                <p className="text-[11px] text-slate-400 mt-1">
+                  หมายเหตุ: การผูกมัดนี้พิสูจน์ <strong>ความครบถ้วน (integrity)</strong> + <strong>ผู้ส่งปฏิเสธไม่ได้</strong> — ไม่ใช่การพิสูจน์ว่าเอกสารเป็นของแท้ การปล่อยเงินใช้สถานะ RCF จาก oracle (สายการบิน) เป็นตัวตัดสิน
+                </p>
+              </details>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="space-y-3 pt-2 border-t border-slate-100">
 
-            {/* Forwarder A: Submit AWB */}
+            {/* Forwarder A: commit AWB document hash */}
             {isForwarderA && status === 0 && (
               <div className="space-y-2">
-                <p className="text-sm font-medium text-slate-700">คุณเห็นว่าเงินถูกล็อคแล้ว — ส่งเอกสาร AWB เพื่อรับเงิน</p>
+                <p className="text-sm font-medium text-slate-700">ผูกมัดเอกสาร AWB ลง blockchain (commitment กันแก้/กันปฏิเสธทีหลัง)</p>
                 <textarea className="input h-20 resize-none"
-                  placeholder="วาง AWB document content ที่นี่ (จะถูก hash ก่อนบันทึก)"
+                  placeholder="วางเนื้อหา/ข้อมูล AWB — ระบบเก็บเฉพาะ keccak256 hash เท่านั้น (เอกสารจริงไม่ขึ้น chain)"
                   value={awbContent} onChange={(e) => setAwbContent(e.target.value)} />
                 <button className="btn-primary" onClick={submitAWB} disabled={loading}>
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
-                  ส่ง AWB Hash ขึ้น Blockchain
+                  ผูกมัดเอกสาร (Commit AWB hash)
                 </button>
               </div>
             )}
 
-            {/* Forwarder B: verify AWB doc + confirm receipt */}
+            {/* Forwarder B: confirm receipt (verify panel is above, open to anyone) */}
             {isForwarderB && status === 1 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-slate-700">
-                  ตรวจสอบเอกสาร AWB ที่ A ส่งมา (นอก chain) ว่าตรงกับ hash บน chain ไหม ก่อนยืนยันปล่อยเงิน
+                  ตรวจเอกสาร AWB ที่ A ส่งมา (กล่อง “ตรวจสอบเอกสาร” ด้านบน) ให้ตรง hash ก่อน แล้วยืนยันปล่อยเงิน
                 </p>
-                <textarea className="input h-20 resize-none"
-                  placeholder="วางเอกสาร AWB ที่ได้รับจาก Forwarder A เพื่อตรวจสอบ"
-                  value={verifyContent} onChange={(e) => setVerifyContent(e.target.value)} />
-                {computedHash && (
-                  hashMatches ? (
-                    <p className="text-xs text-green-700 flex items-center gap-1">
-                      <ShieldCheck size={14} /> เอกสารตรงกับ hash บน blockchain ✓ (เอกสารไม่ถูกแก้ไข)
-                    </p>
-                  ) : (
-                    <p className="text-xs text-red-600 flex items-center gap-1">
-                      <XCircle size={14} /> ไม่ตรง! เอกสารถูกแก้ไขหรือไม่ใช่ฉบับเดียวกัน
-                    </p>
-                  )
-                )}
                 <button className="btn-success" onClick={confirmByB} disabled={loading}>
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   ยืนยันรับ AWB (ปล่อยเงิน)
