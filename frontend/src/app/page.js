@@ -30,7 +30,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/manual" target="_blank" rel="noreferrer" className="btn-secondary text-sm hidden sm:flex">
+            <Link href="/manual" target="_blank" rel="noreferrer" className="btn-secondary text-sm">
               <BookOpen size={14} /> คู่มือ
             </Link>
             <Link href="/oracle" target="_blank" rel="noreferrer" className="btn-secondary text-sm hidden sm:flex">
@@ -42,15 +42,6 @@ export default function Home() {
       </header>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 space-y-6">
-
-        {/* Manual hint (mobile + quick access) */}
-        <Link href="/manual" target="_blank" rel="noreferrer"
-          className="flex items-center justify-between card px-5 py-3 hover:bg-slate-50 transition-colors">
-          <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
-            <BookOpen size={16} className="text-blue-600" /> วิธีใช้งาน — คู่มือทีละขั้นตอน
-          </span>
-          <span className="text-xs text-blue-600">เปิดคู่มือ →</span>
-        </Link>
 
         {/* Stats */}
         <StatsBar />
