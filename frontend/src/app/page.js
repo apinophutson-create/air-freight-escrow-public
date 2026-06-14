@@ -31,7 +31,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/oracle" className="btn-secondary text-sm hidden sm:flex">
+            <Link href="/oracle" target="_blank" rel="noreferrer" className="btn-secondary text-sm hidden sm:flex">
               <Radio size={14} /> Oracle Panel
             </Link>
             <WalletConnect onConnected={setAccount} />
