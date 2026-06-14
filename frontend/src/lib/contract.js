@@ -14,11 +14,10 @@ export const ABI = [
   "function submitAWB(string awbNumber, bytes32 docHash)",
   "function attestRCF(string awbNumber)",
   "function confirmByForwarderB(string awbNumber)",
-  "function raiseDispute(string awbNumber)",
   "function claimTimeout(string awbNumber)",
   "function withdraw()",
   // Read
-  "function getShipment(string awbNumber) view returns (tuple(string awbNumber, address forwarderA, address forwarderB, uint256 amount, uint256 platformFee, bytes32 awbDocHash, uint8 status, uint256 createdAt, uint256 awbSubmittedAt, uint256 confirmations, string flightNumber, string origin, string destination, string cargoDescription, bool forwarderARaiseDispute, bool forwarderBRaiseDispute))",
+  "function getShipment(string awbNumber) view returns (tuple(string awbNumber, address forwarderA, address forwarderB, uint256 amount, uint256 platformFee, bytes32 awbDocHash, uint8 status, uint256 createdAt, uint256 awbSubmittedAt, uint256 confirmations, string flightNumber, string origin, string destination, string cargoDescription))",
   "function getAllShipments() view returns (string[])",
   "function getShipmentCount() view returns (uint256)",
   "function getAttestation(string awbNumber) view returns (uint256 confirmations, uint256 required)",
@@ -36,8 +35,6 @@ export const ABI = [
   "event RCFConfirmed(string indexed awbNumber)",
   "event PaymentReleased(string indexed awbNumber, address indexed forwarderA, uint256 amount)",
   "event Refunded(string indexed awbNumber, address indexed forwarderB, uint256 amount)",
-  "event DisputeRaised(string indexed awbNumber, address raisedBy)",
-  "event DisputeResolved(string indexed awbNumber, address winner, uint256 amount)",
   "event Withdrawal(address indexed account, uint256 amount)",
 ];
 
@@ -57,7 +54,6 @@ export const STATUS_LABELS = {
   2: { label: "ยืนยัน RCF แล้ว", en: "RCF Confirmed",  color: "bg-indigo-100 text-indigo-800" },
   3: { label: "จ่ายเงินแล้ว",    en: "Completed",      color: "bg-green-100 text-green-800" },
   4: { label: "คืนเงินแล้ว",     en: "Refunded",       color: "bg-gray-100 text-gray-700" },
-  5: { label: "อยู่ระหว่างพิพาท", en: "Disputed",       color: "bg-red-100 text-red-800" },
 };
 
 export async function getProvider() {

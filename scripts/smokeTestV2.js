@@ -10,7 +10,7 @@
  */
 const { ethers } = require("hardhat");
 
-const ESCROW = "0x030c8953461Af77ABc2Cb8D8B1a246B5835fEA6C";
+const ESCROW = "0x3818933C92dd9Bc251D40eF78988C2DCf600CC32";
 const TOKEN  = "0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c";
 const tx = (h) => `https://sepolia.etherscan.io/tx/${h}`;
 

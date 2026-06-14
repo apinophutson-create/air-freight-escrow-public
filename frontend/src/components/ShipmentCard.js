@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ethers } from "ethers";
 import {
-  FileText, CheckCircle2, XCircle, AlertTriangle, RotateCcw,
+  FileText, CheckCircle2, XCircle, RotateCcw,
   ChevronDown, ChevronUp, Loader2, ExternalLink, ShieldCheck, Upload,
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
@@ -10,7 +10,7 @@ import {
   getContract, formatToken, shortenAddress, formatDate, hashDocument, hashFile, TOKEN_SYMBOL,
 } from "../lib/contract";
 
-export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
+export default function ShipmentCard({ shipment, currentAccount, isOwner = false, onRefresh }) {
   const [expanded, setExpanded] = useState(false);
   const [awbContent, setAwbContent] = useState("");      // A: document text to submit
   const [awbFile, setAwbFile] = useState(null);          // A: document file to submit
@@ -24,7 +24,7 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   const s = shipment;
   const isForwarderA = currentAccount?.toLowerCase() === s.forwarderA?.toLowerCase();
   const isForwarderB = currentAccount?.toLowerCase() === s.forwarderB?.toLowerCase();
-  const isParty = isForwarderA || isForwarderB; // only parties see commercial data
+  const isParty = isForwarderA || isForwarderB || isOwner; // parties + platform owner see commercial data
   const hasDocHash = s.awbDocHash && s.awbDocHash !== ethers.ZeroHash;
 
   // Verify: file hash takes precedence over text
@@ -60,7 +60,6 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
     setVerifyFileHash(await hashFile(file));
   }
   function confirmByB()  { act((c) => c.confirmByForwarderB(s.awbNumber)); }
-  function raiseDispute(){ act((c) => c.raiseDispute(s.awbNumber)); }
   function claimTimeout(){ act((c) => c.claimTimeout(s.awbNumber)); }
 
   const status = Number(s.status);
@@ -189,18 +188,16 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
               </p>
             )}
 
-            {/* Raise Dispute */}
-            {(isForwarderA || isForwarderB) && (status === 0 || status === 1) && (
-              <button className="btn-danger" onClick={raiseDispute} disabled={loading}>
-                <AlertTriangle size={14} /> แจ้งข้อพิพาท
-              </button>
-            )}
-
-            {/* Timeout */}
-            {isForwarderB && status === 0 && (
-              <button className="btn-secondary" onClick={claimTimeout} disabled={loading}>
-                <RotateCcw size={14} /> คืนเงิน (หมดเวลา 7 วัน)
-              </button>
+            {/* Timeout refund — the only fallback (no arbiter). Works while not yet released. */}
+            {isForwarderB && (status === 0 || status === 1) && (
+              <div className="space-y-1">
+                <button className="btn-secondary" onClick={claimTimeout} disabled={loading}>
+                  <RotateCcw size={14} /> คืนเงิน (หมดเวลา 7 วัน)
+                </button>
+                <p className="text-xs text-slate-400">
+                  ใช้ได้เมื่อครบ 7 วันแล้วยังไม่มีการยืนยัน RCF (เช่น ของไม่ถึง/อีกฝ่ายเงียบ) — อัตโนมัติ ไม่ต้องมีคนกลาง
+                </p>
+              </div>
             )}
           </div>
 

@@ -10,19 +10,21 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  * @title FreightEscrowV2
  * @notice Blockchain-Based Escrow and Release System for Air Freight (research-grade).
  *
- * Improvements over V1 (motivated by the "trustless escrow" thesis):
+ * Design goals (the "trustless escrow" thesis):
  *  1. Stablecoin settlement (ERC-20) instead of volatile ETH — freight is priced in fiat.
  *  2. Decentralized oracle: M-of-N attestation threshold instead of a single trusted oracle,
  *     mitigating the single-point-of-trust (the classic "Oracle Problem").
  *  3. Pull-over-push withdrawals — funds are credited then withdrawn by the payee,
  *     eliminating push-payment reentrancy / failed-transfer griefing (SWC-113/SWC-128 class).
- *  4. Configurable arbiter (a multisig / DAO / Kleros adapter) for dispute resolution,
- *     decoupling arbitration from the contract owner.
+ *  4. NO human arbiter — release is driven only by oracle RCF attestation; the sole fallback
+ *     is an automatic, permissionless timeout refund. This removes the centralized
+ *     dispute-resolution trust point entirely (fully automated settlement).
  *  5. On-chain forwarder registry (identity / optional KYC) to reduce wrong-address risk.
  *
  * Lifecycle:
  *   createShipment (B locks tokens) -> submitAWB (A) -> attestRCF x M (oracles)
- *   -> auto credit to A -> withdraw (A pulls). Disputes/timeouts handled separately.
+ *   -> auto credit to A -> withdraw (A pulls).
+ *   Liveness fallback: if RCF is not attested within TIMEOUT_PERIOD, B reclaims the escrow.
  *
  * Only document hashes are stored on-chain (keccak256 of the e-AWB), never the raw document.
  */
@@ -42,9 +44,6 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
     uint256 public oracleCount;                       // N
     uint256 public requiredConfirmations;             // M (1 <= M <= N)
 
-    // ── Dispute arbitration (decoupled from owner) ─────────────────────────────
-    address public arbiter;                           // can be a multisig / DAO / Kleros adapter
-
     // ── Forwarder registry (identity) ──────────────────────────────────────────
     struct Forwarder {
         bool   registered;
@@ -56,7 +55,7 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
     bool public requireVerifiedForwarders;            // enforcement toggle (off by default for demos)
 
     // ── Shipment state ─────────────────────────────────────────────────────────
-    enum ShipmentStatus { PENDING, AWB_SUBMITTED, RCF_CONFIRMED, COMPLETED, REFUNDED, DISPUTED }
+    enum ShipmentStatus { PENDING, AWB_SUBMITTED, RCF_CONFIRMED, COMPLETED, REFUNDED }
 
     struct Shipment {
         string  awbNumber;
@@ -73,8 +72,6 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
         string  origin;
         string  destination;
         string  cargoDescription;
-        bool    forwarderARaiseDispute;
-        bool    forwarderBRaiseDispute;
     }
 
     mapping(string => Shipment) public shipments;                        // awb => Shipment
@@ -92,23 +89,15 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
     event RCFConfirmed(string indexed awbNumber);
     event PaymentReleased(string indexed awbNumber, address indexed forwarderA, uint256 amount);
     event Refunded(string indexed awbNumber, address indexed forwarderB, uint256 amount);
-    event DisputeRaised(string indexed awbNumber, address raisedBy);
-    event DisputeResolved(string indexed awbNumber, address winner, uint256 amount);
     event Withdrawal(address indexed account, uint256 amount);
     event OracleUpdated(address indexed oracle, bool authorized);
     event RequiredConfirmationsUpdated(uint256 required);
-    event ArbiterUpdated(address indexed arbiter);
     event ForwarderRegistered(address indexed forwarder, string name, string country);
     event ForwarderVerified(address indexed forwarder, bool verified);
 
     // ── Modifiers ──────────────────────────────────────────────────────────────
     modifier onlyOracle() {
         require(oracles[msg.sender], "Not authorized oracle");
-        _;
-    }
-
-    modifier onlyArbiter() {
-        require(msg.sender == arbiter, "Not arbiter");
         _;
     }
 
@@ -119,18 +108,15 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
 
     // ── Constructor ────────────────────────────────────────────────────────────
     /**
-     * @param token    ERC-20 stablecoin used for settlement (e.g. USDC / CGX)
-     * @param _arbiter Dispute arbiter (defaults to owner if zero address)
+     * @param token ERC-20 stablecoin used for settlement (e.g. USDC / CGX)
      */
-    constructor(address token, address _arbiter) Ownable(msg.sender) {
+    constructor(address token) Ownable(msg.sender) {
         require(token != address(0), "token=0");
         paymentToken = IERC20(token);
 
         oracles[msg.sender] = true;   // deployer is the first oracle
         oracleCount = 1;
         requiredConfirmations = 1;    // demo default; raise for production decentralization
-
-        arbiter = _arbiter == address(0) ? msg.sender : _arbiter;
     }
 
     // ── Forwarder registry ─────────────────────────────────────────────────────
@@ -178,28 +164,25 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
             require(forwarders[forwarderA].verified, "Payee not verified");
         }
 
-        // Pull tokens into escrow (checks-effects-interactions: state set before external nothing else)
         paymentToken.safeTransferFrom(msg.sender, address(this), amount);
 
         uint256 fee = (amount * PLATFORM_FEE_BPS) / MAX_BPS;
 
         shipments[awbNumber] = Shipment({
-            awbNumber:              awbNumber,
-            forwarderA:             forwarderA,
-            forwarderB:             msg.sender,
-            amount:                 amount - fee,
-            platformFee:            fee,
-            awbDocHash:             bytes32(0),
-            status:                 ShipmentStatus.PENDING,
-            createdAt:              block.timestamp,
-            awbSubmittedAt:         0,
-            confirmations:          0,
-            flightNumber:           flightNumber,
-            origin:                 origin,
-            destination:            destination,
-            cargoDescription:       cargoDesc,
-            forwarderARaiseDispute: false,
-            forwarderBRaiseDispute: false
+            awbNumber:        awbNumber,
+            forwarderA:       forwarderA,
+            forwarderB:       msg.sender,
+            amount:           amount - fee,
+            platformFee:      fee,
+            awbDocHash:       bytes32(0),
+            status:           ShipmentStatus.PENDING,
+            createdAt:        block.timestamp,
+            awbSubmittedAt:   0,
+            confirmations:    0,
+            flightNumber:     flightNumber,
+            origin:           origin,
+            destination:      destination,
+            cargoDescription: cargoDesc
         });
 
         allAWBNumbers.push(awbNumber);
@@ -275,7 +258,10 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
     }
 
     /**
-     * @notice Forwarder B reclaims escrow after timeout if AWB was never submitted.
+     * @notice Liveness fallback: Forwarder B reclaims the escrow if the cargo is never
+     *         confirmed (no RCF) within TIMEOUT_PERIOD. Works whether or not the AWB was
+     *         submitted, as long as funds have not been released. Permissionless & automatic —
+     *         no arbiter required.
      */
     function claimTimeout(string calldata awbNumber)
         external
@@ -284,7 +270,10 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
     {
         Shipment storage s = shipments[awbNumber];
         require(msg.sender == s.forwarderB, "Only Forwarder B can claim timeout");
-        require(s.status == ShipmentStatus.PENDING, "AWB already submitted");
+        require(
+            s.status == ShipmentStatus.PENDING || s.status == ShipmentStatus.AWB_SUBMITTED,
+            "Already settled"
+        );
         require(block.timestamp >= s.createdAt + TIMEOUT_PERIOD, "Timeout not reached");
 
         s.status = ShipmentStatus.REFUNDED;
@@ -293,49 +282,6 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
 
         pendingWithdrawals[s.forwarderB] += refund;
         emit Refunded(awbNumber, s.forwarderB, refund);
-    }
-
-    // ── Disputes ───────────────────────────────────────────────────────────────
-    function raiseDispute(string calldata awbNumber) external shipmentExists(awbNumber) {
-        Shipment storage s = shipments[awbNumber];
-        require(msg.sender == s.forwarderA || msg.sender == s.forwarderB, "Not a party");
-        require(
-            s.status == ShipmentStatus.PENDING || s.status == ShipmentStatus.AWB_SUBMITTED,
-            "Cannot dispute at this stage"
-        );
-
-        if (msg.sender == s.forwarderA) s.forwarderARaiseDispute = true;
-        else s.forwarderBRaiseDispute = true;
-
-        s.status = ShipmentStatus.DISPUTED;
-        emit DisputeRaised(awbNumber, msg.sender);
-    }
-
-    /**
-     * @notice Arbiter (multisig/DAO/Kleros) resolves a dispute and awards the escrow.
-     */
-    function resolveDispute(string calldata awbNumber, address winner)
-        external
-        onlyArbiter
-        shipmentExists(awbNumber)
-        nonReentrant
-    {
-        Shipment storage s = shipments[awbNumber];
-        require(s.status == ShipmentStatus.DISPUTED, "Not under dispute");
-        require(winner == s.forwarderA || winner == s.forwarderB, "Winner must be a party");
-
-        uint256 payout;
-        if (winner == s.forwarderA) {
-            s.status = ShipmentStatus.COMPLETED;
-            payout = s.amount;                         // fee retained by platform
-        } else {
-            s.status = ShipmentStatus.REFUNDED;
-            payout = s.amount + s.platformFee;         // fee returned with refund
-            totalFeesCollected -= s.platformFee;
-        }
-
-        pendingWithdrawals[winner] += payout;
-        emit DisputeResolved(awbNumber, winner, payout);
     }
 
     // ── Withdrawals (pull-over-push) ───────────────────────────────────────────
@@ -377,12 +323,6 @@ contract FreightEscrowV2 is ReentrancyGuard, Ownable {
         require(m >= 1 && m <= oracleCount, "1 <= M <= N");
         requiredConfirmations = m;
         emit RequiredConfirmationsUpdated(m);
-    }
-
-    function setArbiter(address _arbiter) external onlyOwner {
-        require(_arbiter != address(0), "arbiter=0");
-        arbiter = _arbiter;
-        emit ArbiterUpdated(_arbiter);
     }
 
     // ── Views ──────────────────────────────────────────────────────────────────

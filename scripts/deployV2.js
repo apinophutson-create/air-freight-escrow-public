@@ -25,14 +25,12 @@ async function main() {
   const tokenAddr = await token.getAddress();
   console.log("CargoX (CGX) deployed to     :", tokenAddr);
 
-  // 2. Escrow V2 — arbiter defaults to deployer (replace with a multisig/DAO in production)
-  const arbiter = process.env.ARBITER_ADDRESS || deployer.address;
+  // 2. Escrow V2 — no arbiter (fully automated: oracle release + timeout refund only)
   const Escrow = await ethers.getContractFactory("FreightEscrowV2");
-  const escrow = await Escrow.deploy(tokenAddr, arbiter);
+  const escrow = await Escrow.deploy(tokenAddr);
   await escrow.waitForDeployment();
   const escrowAddr = await escrow.getAddress();
   console.log("FreightEscrowV2 deployed to   :", escrowAddr);
-  console.log("Arbiter                       :", arbiter);
 
   // 3. Authorize extra oracles + raise threshold to demonstrate M-of-N (optional)
   const extra = (process.env.EXTRA_ORACLES || "")

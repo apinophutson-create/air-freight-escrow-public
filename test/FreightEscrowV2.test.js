@@ -17,7 +17,7 @@ describe("FreightEscrowV2", function () {
   const NET    = AMOUNT - FEE;
 
   // status enum
-  const S = { PENDING: 0, AWB_SUBMITTED: 1, RCF_CONFIRMED: 2, COMPLETED: 3, REFUNDED: 4, DISPUTED: 5 };
+  const S = { PENDING: 0, AWB_SUBMITTED: 1, RCF_CONFIRMED: 2, COMPLETED: 3, REFUNDED: 4 };
 
   beforeEach(async () => {
     [owner, A, B, oracle1, oracle2, arbiter, other] = await ethers.getSigners();
@@ -26,7 +26,7 @@ describe("FreightEscrowV2", function () {
     token = await Token.deploy();
 
     const Escrow = await ethers.getContractFactory("FreightEscrowV2");
-    escrow = await Escrow.deploy(await token.getAddress(), arbiter.address);
+    escrow = await Escrow.deploy(await token.getAddress());
 
     // Fund B and approve escrow
     await token.mint(B.address, ethers.parseUnits("100000", 18));
@@ -43,23 +43,16 @@ describe("FreightEscrowV2", function () {
 
   // ── Deployment ─────────────────────────────────────────────────────────────
   describe("deployment", () => {
-    it("sets token, owner-oracle, threshold, and arbiter", async () => {
+    it("sets token, owner-oracle, and threshold", async () => {
       expect(await escrow.paymentToken()).to.equal(await token.getAddress());
       expect(await escrow.oracles(owner.address)).to.equal(true);
       expect(await escrow.oracleCount()).to.equal(1);
       expect(await escrow.requiredConfirmations()).to.equal(1);
-      expect(await escrow.arbiter()).to.equal(arbiter.address);
     });
 
     it("reverts on zero token", async () => {
       const Escrow = await ethers.getContractFactory("FreightEscrowV2");
-      await expect(Escrow.deploy(ethers.ZeroAddress, arbiter.address)).to.be.revertedWith("token=0");
-    });
-
-    it("arbiter defaults to owner when zero", async () => {
-      const Escrow = await ethers.getContractFactory("FreightEscrowV2");
-      const e = await Escrow.deploy(await token.getAddress(), ethers.ZeroAddress);
-      expect(await e.arbiter()).to.equal(owner.address);
+      await expect(Escrow.deploy(ethers.ZeroAddress)).to.be.revertedWith("token=0");
     });
   });
 
@@ -220,39 +213,26 @@ describe("FreightEscrowV2", function () {
       expect(await escrow.totalFeesCollected()).to.equal(0);
     });
 
-    it("reverts before timeout / after AWB submitted", async () => {
+    it("reverts before timeout reached", async () => {
       await createShipment();
       await expect(escrow.connect(B).claimTimeout(AWB)).to.be.revertedWith("Timeout not reached");
-      await escrow.connect(A).submitAWB(AWB, hashDoc("doc"));
-      await time.increase(7 * 24 * 60 * 60 + 1);
-      await expect(escrow.connect(B).claimTimeout(AWB)).to.be.revertedWith("AWB already submitted");
     });
-  });
 
-  // ── Disputes (arbiter-resolved) ────────────────────────────────────────────
-  describe("disputes", () => {
-    beforeEach(async () => {
+    it("also refunds when AWB submitted but RCF never arrives (no fund lock)", async () => {
+      await createShipment();
+      await escrow.connect(A).submitAWB(AWB, hashDoc("doc"));   // status AWB_SUBMITTED, no RCF
+      await time.increase(7 * 24 * 60 * 60 + 1);
+      await expect(escrow.connect(B).claimTimeout(AWB))
+        .to.emit(escrow, "Refunded").withArgs(AWB, B.address, AMOUNT);
+      expect(await escrow.pendingWithdrawals(B.address)).to.equal(AMOUNT);
+    });
+
+    it("cannot timeout after release (settled)", async () => {
       await createShipment();
       await escrow.connect(A).submitAWB(AWB, hashDoc("doc"));
-      await escrow.connect(B).raiseDispute(AWB);
-    });
-
-    it("party raises dispute -> DISPUTED", async () => {
-      expect((await escrow.getShipment(AWB)).status).to.equal(S.DISPUTED);
-    });
-
-    it("only arbiter resolves; awards A net, or B full", async () => {
-      await expect(escrow.connect(owner).resolveDispute(AWB, A.address)).to.be.revertedWith("Not arbiter");
-
-      await expect(escrow.connect(arbiter).resolveDispute(AWB, A.address))
-        .to.emit(escrow, "DisputeResolved").withArgs(AWB, A.address, NET);
-      expect(await escrow.pendingWithdrawals(A.address)).to.equal(NET);
-    });
-
-    it("awards B the full amount incl. fee", async () => {
-      await escrow.connect(arbiter).resolveDispute(AWB, B.address);
-      expect(await escrow.pendingWithdrawals(B.address)).to.equal(AMOUNT);
-      expect(await escrow.totalFeesCollected()).to.equal(0);
+      await escrow.connect(owner).attestRCF(AWB);              // released -> COMPLETED
+      await time.increase(7 * 24 * 60 * 60 + 1);
+      await expect(escrow.connect(B).claimTimeout(AWB)).to.be.revertedWith("Already settled");
     });
   });
 
@@ -276,7 +256,7 @@ describe("FreightEscrowV2", function () {
 
     it("only owner administers", async () => {
       await expect(escrow.connect(other).setOracle(oracle1.address, true)).to.be.reverted;
-      await expect(escrow.connect(other).setArbiter(other.address)).to.be.reverted;
+      await expect(escrow.connect(other).setRequiredConfirmations(1)).to.be.reverted;
     });
   });
 });

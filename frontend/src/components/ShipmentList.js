@@ -10,8 +10,6 @@ const EVENT_MESSAGES = {
   RCFConfirmed:     (awb) => `✅ ยืนยัน RCF แล้ว — ${awb}`,
   PaymentReleased:  (awb) => `💰 ปล่อยเงินสำเร็จ — ${awb}`,
   Refunded:         (awb) => `↩ คืนเงินแล้ว — ${awb}`,
-  DisputeRaised:    (awb) => `⚠️ มีการแจ้งพิพาท — ${awb}`,
-  DisputeResolved:  (awb) => `🔨 พิพาทสิ้นสุด — ${awb}`,
 };
 
 export default function ShipmentList({ currentAccount }) {
@@ -97,8 +95,6 @@ export default function ShipmentList({ currentAccount }) {
     contract.on("RCFConfirmed",     (awb) => handleEvent("RCFConfirmed", awb));
     contract.on("PaymentReleased",  (awb) => handleEvent("PaymentReleased", awb));
     contract.on("Refunded",         (awb) => handleEvent("Refunded", awb));
-    contract.on("DisputeRaised",    (awb) => handleEvent("DisputeRaised", awb));
-    contract.on("DisputeResolved",  (awb) => handleEvent("DisputeResolved", awb));
 
     return () => { contract.removeAllListeners(); };
   }, [fetchShipments]);
@@ -214,6 +210,7 @@ export default function ShipmentList({ currentAccount }) {
               key={s.awbNumber}
               shipment={s}
               currentAccount={currentAccount}
+              isOwner={isOwner}
               onRefresh={fetchShipments}
             />
           ))}

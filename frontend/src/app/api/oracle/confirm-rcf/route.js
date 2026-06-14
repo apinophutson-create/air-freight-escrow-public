@@ -12,7 +12,7 @@ const CONTRACT_ADDR   = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS;
 // Minimal ABI — FreightEscrowV2 oracle attestation
 const ABI = [
   "function attestRCF(string awbNumber)",
-  "function getShipment(string awbNumber) view returns (tuple(string awbNumber, address forwarderA, address forwarderB, uint256 amount, uint256 platformFee, bytes32 awbDocHash, uint8 status, uint256 createdAt, uint256 awbSubmittedAt, uint256 confirmations, string flightNumber, string origin, string destination, string cargoDescription, bool forwarderARaiseDispute, bool forwarderBRaiseDispute))",
+  "function getShipment(string awbNumber) view returns (tuple(string awbNumber, address forwarderA, address forwarderB, uint256 amount, uint256 platformFee, bytes32 awbDocHash, uint8 status, uint256 createdAt, uint256 awbSubmittedAt, uint256 confirmations, string flightNumber, string origin, string destination, string cargoDescription))",
   "function getAttestation(string awbNumber) view returns (uint256 confirmations, uint256 required)",
 ];
 
