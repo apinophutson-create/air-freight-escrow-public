@@ -21,6 +21,7 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   const s = shipment;
   const isForwarderA = currentAccount?.toLowerCase() === s.forwarderA?.toLowerCase();
   const isForwarderB = currentAccount?.toLowerCase() === s.forwarderB?.toLowerCase();
+  const isParty = isForwarderA || isForwarderB; // only parties see commercial data
   const hasDocHash = s.awbDocHash && s.awbDocHash !== ethers.ZeroHash;
 
   // B-side AWB hash verification (off-chain doc vs on-chain hash)
@@ -67,7 +68,7 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
         <div className="flex items-center gap-3 shrink-0">
           <StatusBadge status={status} />
           <span className="font-mono text-sm font-semibold text-slate-700">
-            {formatToken(s.amount)} {TOKEN_SYMBOL}
+            {isParty ? `${formatToken(s.amount)} ${TOKEN_SYMBOL}` : `••• ${TOKEN_SYMBOL}`}
           </span>
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
@@ -76,12 +77,17 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
       {/* Detail */}
       {expanded && (
         <div className="border-t border-slate-100 p-4 space-y-4">
+          {!isParty && (
+            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+              🔒 ข้อมูลการค้า (มูลค่า · สินค้า) ถูกซ่อน — เห็นเฉพาะคู่สัญญา (ความเป็นส่วนตัวระดับ UI)
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
             <InfoRow label="Forwarder A (ผู้รับเงิน)" value={shortenAddress(s.forwarderA)} mono />
             <InfoRow label="Forwarder B (ผู้จ่ายเงิน)" value={shortenAddress(s.forwarderB)} mono />
-            <InfoRow label="ล็อคเงิน" value={`${formatToken(s.amount)} ${TOKEN_SYMBOL}`} />
-            <InfoRow label="ค่าธรรมเนียม" value={`${formatToken(s.platformFee)} ${TOKEN_SYMBOL}`} />
-            <InfoRow label="สินค้า" value={s.cargoDescription} />
+            <InfoRow label="ล็อคเงิน" value={isParty ? `${formatToken(s.amount)} ${TOKEN_SYMBOL}` : "🔒 ส่วนตัว"} />
+            <InfoRow label="ค่าธรรมเนียม" value={isParty ? `${formatToken(s.platformFee)} ${TOKEN_SYMBOL}` : "🔒 ส่วนตัว"} />
+            <InfoRow label="สินค้า" value={isParty ? s.cargoDescription : "🔒 ส่วนตัว"} />
             <InfoRow label="สร้างเมื่อ" value={formatDate(s.createdAt)} />
             {s.awbSubmittedAt > 0n && <InfoRow label="ส่ง AWB เมื่อ" value={formatDate(s.awbSubmittedAt)} />}
             {status === 1 && (
