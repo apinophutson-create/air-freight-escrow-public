@@ -3,17 +3,20 @@ import { useState } from "react";
 import { ethers } from "ethers";
 import {
   FileText, CheckCircle2, XCircle, AlertTriangle, RotateCcw,
-  ChevronDown, ChevronUp, Loader2, ExternalLink, ShieldCheck,
+  ChevronDown, ChevronUp, Loader2, ExternalLink, ShieldCheck, Upload,
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import {
-  getContract, formatToken, shortenAddress, formatDate, hashDocument, TOKEN_SYMBOL,
+  getContract, formatToken, shortenAddress, formatDate, hashDocument, hashFile, TOKEN_SYMBOL,
 } from "../lib/contract";
 
 export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   const [expanded, setExpanded] = useState(false);
-  const [awbContent, setAwbContent] = useState("");      // A: document to submit
-  const [verifyContent, setVerifyContent] = useState(""); // B: document to verify
+  const [awbContent, setAwbContent] = useState("");      // A: document text to submit
+  const [awbFile, setAwbFile] = useState(null);          // A: document file to submit
+  const [verifyContent, setVerifyContent] = useState(""); // verify by text
+  const [verifyFileHash, setVerifyFileHash] = useState(null); // verify by file
+  const [verifyFileName, setVerifyFileName] = useState("");
   const [loading, setLoading] = useState(false);
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
@@ -24,8 +27,8 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
   const isParty = isForwarderA || isForwarderB; // only parties see commercial data
   const hasDocHash = s.awbDocHash && s.awbDocHash !== ethers.ZeroHash;
 
-  // B-side AWB hash verification (off-chain doc vs on-chain hash)
-  const computedHash = verifyContent.trim() ? hashDocument(verifyContent) : null;
+  // Verify: file hash takes precedence over text
+  const computedHash = verifyFileHash || (verifyContent.trim() ? hashDocument(verifyContent) : null);
   const hashMatches = computedHash && hasDocHash && computedHash.toLowerCase() === s.awbDocHash.toLowerCase();
 
   async function act(fn) {
@@ -43,9 +46,18 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
     }
   }
 
-  function submitAWB() {
-    if (!awbContent.trim()) { setError("กรุณากรอกเนื้อหา AWB"); return; }
-    act((c) => c.submitAWB(s.awbNumber, hashDocument(awbContent)));
+  async function submitAWB() {
+    let docHash;
+    if (awbFile) docHash = await hashFile(awbFile);
+    else if (awbContent.trim()) docHash = hashDocument(awbContent);
+    else { setError("กรุณาอัปโหลดไฟล์ หรือพิมพ์ข้อความ AWB"); return; }
+    act((c) => c.submitAWB(s.awbNumber, docHash));
+  }
+
+  async function onVerifyFile(file) {
+    if (!file) { setVerifyFileHash(null); setVerifyFileName(""); return; }
+    setVerifyFileName(file.name);
+    setVerifyFileHash(await hashFile(file));
   }
   function confirmByB()  { act((c) => c.confirmByForwarderB(s.awbNumber)); }
   function raiseDispute(){ act((c) => c.raiseDispute(s.awbNumber)); }
@@ -108,9 +120,16 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
               </div>
               <details className="text-xs">
                 <summary className="cursor-pointer text-indigo-600 select-none">ตรวจสอบเอกสาร (ใครก็ตรวจได้)</summary>
-                <textarea className="input h-16 resize-none mt-2"
-                  placeholder="วางเอกสาร/ข้อมูล AWB ที่ได้รับ เพื่อเทียบกับ hash บน chain"
-                  value={verifyContent} onChange={(e) => setVerifyContent(e.target.value)} />
+                <label className="flex items-center gap-2 px-3 py-2 mt-2 border border-dashed border-indigo-300 rounded-lg cursor-pointer hover:bg-indigo-50 text-indigo-700">
+                  <Upload size={14} />
+                  {verifyFileName || "อัปโหลดไฟล์ AWB ที่ได้รับ เพื่อเทียบ hash"}
+                  <input type="file" className="hidden"
+                    onChange={(e) => { onVerifyFile(e.target.files?.[0]); setVerifyContent(""); }} />
+                </label>
+                <p className="text-slate-400 text-center my-1">— หรือ —</p>
+                <textarea className="input h-16 resize-none"
+                  placeholder="วางข้อความ AWB ที่ได้รับ เพื่อเทียบกับ hash บน chain"
+                  value={verifyContent} onChange={(e) => { setVerifyContent(e.target.value); setVerifyFileHash(null); setVerifyFileName(""); }} />
                 {computedHash && (
                   hashMatches ? (
                     <p className="text-green-700 flex items-center gap-1 mt-1"><ShieldCheck size={14} /> ตรงกับ hash บน chain ✓ — เอกสารไม่ถูกแก้ไข</p>
@@ -128,13 +147,21 @@ export default function ShipmentCard({ shipment, currentAccount, onRefresh }) {
           {/* Actions */}
           <div className="space-y-3 pt-2 border-t border-slate-100">
 
-            {/* Forwarder A: commit AWB document hash */}
+            {/* Forwarder A: commit AWB document hash (upload file → auto-hash) */}
             {isForwarderA && status === 0 && (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-slate-700">ผูกมัดเอกสาร AWB ลง blockchain (commitment กันแก้/กันปฏิเสธทีหลัง)</p>
-                <textarea className="input h-20 resize-none"
-                  placeholder="วางเนื้อหา/ข้อมูล AWB — ระบบเก็บเฉพาะ keccak256 hash เท่านั้น (เอกสารจริงไม่ขึ้น chain)"
-                  value={awbContent} onChange={(e) => setAwbContent(e.target.value)} />
+                <label className="flex items-center gap-2 px-3 py-2 border border-dashed border-blue-300 rounded-lg cursor-pointer hover:bg-blue-50 text-sm text-blue-700">
+                  <Upload size={16} />
+                  {awbFile ? awbFile.name : "อัปโหลดไฟล์ AWB (PDF/รูป) — ระบบ hash ให้อัตโนมัติ"}
+                  <input type="file" className="hidden"
+                    onChange={(e) => { setAwbFile(e.target.files?.[0] || null); setAwbContent(""); }} />
+                </label>
+                <p className="text-xs text-slate-400 text-center">— หรือ —</p>
+                <textarea className="input h-16 resize-none"
+                  placeholder="พิมพ์/วางข้อความ AWB (สำหรับทดสอบ)"
+                  value={awbContent} onChange={(e) => { setAwbContent(e.target.value); setAwbFile(null); }} />
+                <p className="text-xs text-slate-400">เก็บเฉพาะ keccak256 hash บน chain — ตัวเอกสารจริงไม่ขึ้น blockchain</p>
                 <button className="btn-primary" onClick={submitAWB} disabled={loading}>
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
                   ผูกมัดเอกสาร (Commit AWB hash)

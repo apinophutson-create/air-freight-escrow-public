@@ -10,6 +10,7 @@ const INITIAL = {
   awbNumber: "",
   forwarderA: "",
   flightNumber: "",
+  flightDate: "",
   origin: "BKK",
   destination: "SIN",
   cargoDesc: "",
@@ -80,11 +81,12 @@ export default function CreateShipmentForm({ account, onCreated }) {
         await txA.wait();
       }
 
-      // Step 2: escrow the funds
+      // Step 2: escrow the funds (flight no. + date combined into the flight field)
       setStep("create");
+      const flight = form.flightDate ? `${form.flightNumber} · ${form.flightDate}` : form.flightNumber;
       const escrow = await getContract(true);
       const tx = await escrow.createShipment(
-        form.awbNumber, form.forwarderA, form.flightNumber,
+        form.awbNumber, form.forwarderA, flight,
         form.origin, form.destination, form.cargoDesc, amount,
       );
       setTxHash(tx.hash);
@@ -133,6 +135,10 @@ export default function CreateShipmentForm({ account, onCreated }) {
         <div>
           <label className="label">Flight Number</label>
           <input className="input" placeholder="เช่น TG401" value={form.flightNumber} onChange={set("flightNumber")} required />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="label">วันบิน (Flight Date)</label>
+          <input className="input" type="date" value={form.flightDate} onChange={set("flightDate")} />
         </div>
         <div className="sm:col-span-2">
           <label className="label">Forwarder A Address (ผู้รับเงิน)</label>

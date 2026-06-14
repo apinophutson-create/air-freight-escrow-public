@@ -130,3 +130,9 @@ export function formatDate(timestamp) {
 export function hashDocument(content) {
   return ethers.keccak256(ethers.toUtf8Bytes(content));
 }
+
+// Hash the raw bytes of an uploaded file (PDF/image/any) — keccak256 of file content
+export async function hashFile(file) {
+  const buf = await file.arrayBuffer();
+  return ethers.keccak256(new Uint8Array(buf));
+}
