@@ -75,31 +75,35 @@ export async function ensureCorrectNetwork(provider) {
   }
 }
 
+// Public read-only provider — lets ANYONE view the ledger without MetaMask
+const READ_RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
+export function getReadProvider() {
+  return new ethers.JsonRpcProvider(READ_RPC_URL);
+}
+
 export async function getContract(withSigner = false) {
-  const provider = await getProvider();
-  await ensureCorrectNetwork(provider);
   if (withSigner) {
-    const signer = await provider.getSigner();
-    return new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+    const provider = await getProvider();
+    await ensureCorrectNetwork(provider);
+    return new ethers.Contract(CONTRACT_ADDRESS, ABI, await provider.getSigner());
   }
-  return new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
+  // read-only: no wallet required
+  return new ethers.Contract(CONTRACT_ADDRESS, ABI, getReadProvider());
 }
 
 export async function getTokenContract(withSigner = false) {
-  const provider = await getProvider();
-  await ensureCorrectNetwork(provider);
   if (withSigner) {
-    const signer = await provider.getSigner();
-    return new ethers.Contract(TOKEN_ADDRESS, TOKEN_ABI, signer);
+    const provider = await getProvider();
+    await ensureCorrectNetwork(provider);
+    return new ethers.Contract(TOKEN_ADDRESS, TOKEN_ABI, await provider.getSigner());
   }
-  return new ethers.Contract(TOKEN_ADDRESS, TOKEN_ABI, provider);
+  return new ethers.Contract(TOKEN_ADDRESS, TOKEN_ABI, getReadProvider());
 }
 
-// Read-only contract for event listening — does NOT call eth_requestAccounts
+// Read-only contract for event listening (live updates) — uses public RPC, no wallet needed
 export function getEventContract() {
-  if (typeof window === "undefined" || !window.ethereum || !CONTRACT_ADDRESS) return null;
-  const provider = new ethers.BrowserProvider(window.ethereum);
-  return new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
+  if (!CONTRACT_ADDRESS) return null;
+  return new ethers.Contract(CONTRACT_ADDRESS, ABI, getReadProvider());
 }
 
 // ── Token amount helpers (CGX, 18 decimals) ──────────────────────────────────

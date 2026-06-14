@@ -103,7 +103,9 @@ export default function ShipmentList({ currentAccount }) {
     fetchShipments();
   }, [fetchShipments]);
 
-  const filtered = filter === "mine"
+  // viewers without a wallet see the public ledger by default
+  const effectiveFilter = currentAccount ? filter : "all";
+  const filtered = effectiveFilter === "mine"
     ? shipments.filter(
         (s) =>
           s.forwarderA?.toLowerCase() === currentAccount?.toLowerCase() ||
@@ -164,7 +166,7 @@ export default function ShipmentList({ currentAccount }) {
             onClick={() => setFilter("all")}
             title="บัญชีสาธารณะ — ข้อมูลบน blockchain เปิดให้ตรวจสอบได้ (auditability)"
             className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
-              filter === "all" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
+              effectiveFilter === "all" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
             }`}
           >
             บัญชีสาธารณะ ({shipments.length})
@@ -173,7 +175,7 @@ export default function ShipmentList({ currentAccount }) {
             <button
               onClick={() => setFilter("mine")}
               className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
-                filter === "mine" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
+                effectiveFilter === "mine" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
               }`}
             >
               ของฉัน
@@ -187,13 +189,7 @@ export default function ShipmentList({ currentAccount }) {
       </div>
 
       {/* List */}
-      {filter === "mine" && !currentAccount ? (
-        <div className="text-center py-12 text-slate-400">
-          <PackageSearch size={32} className="mx-auto mb-2 opacity-50" />
-          <p className="text-sm">เชื่อมต่อ MetaMask เพื่อดูรายการของคุณ</p>
-          <p className="text-xs mt-1 text-slate-300">หรือกด “ทั้งหมด” เพื่อดูรายการสาธารณะทั้งหมด</p>
-        </div>
-      ) : loading && filtered.length === 0 ? (
+      {loading && filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-500">
           <RefreshCw size={24} className="animate-spin mx-auto mb-2" />
           กำลังโหลด...
