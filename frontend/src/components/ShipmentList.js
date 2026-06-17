@@ -12,7 +12,7 @@ const EVENT_MESSAGES = {
   Refunded:         (awb) => `↩ คืนเงินแล้ว — ${awb}`,
 };
 
-export default function ShipmentList({ currentAccount, statusFilter = "all", onClearStatus }) {
+export default function ShipmentList({ currentAccount, statusFilter = "all", onClearStatus, refreshKey, onRefresh }) {
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState("all"); // owner: all|mine · others: forced to own
@@ -49,13 +49,16 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
     }
   }, [currentAccount]);
 
+  // sync() refreshes BOTH the list and the Vault dashboard (via parent refreshKey)
+  const sync = onRefresh || fetchShipments;
+
   async function withdraw() {
     setWithdrawing(true);
     try {
       const contract = await getContract(true);
       const tx = await contract.withdraw();
       await tx.wait();
-      await fetchShipments();
+      sync();
     } catch (err) {
       console.error("Withdraw failed:", err);
     } finally {
@@ -69,7 +72,7 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
       const contract = await getContract(true);
       const tx = await contract.withdrawFees();
       await tx.wait();
-      await fetchShipments();
+      sync();
     } catch (err) {
       console.error("Withdraw fees failed:", err);
     } finally {
@@ -101,7 +104,7 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
 
   useEffect(() => {
     fetchShipments();
-  }, [fetchShipments]);
+  }, [fetchShipments, refreshKey]);
 
   // Privacy: a connected party sees only their own shipments; the platform owner
   // may see all. Non-parties never see individual A<->B transactions (only the
@@ -183,7 +186,7 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
             </button>
           )}
         </div>
-        <button onClick={fetchShipments} className="btn-secondary" disabled={loading}>
+        <button onClick={sync} className="btn-secondary" disabled={loading}>
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
           รีเฟรช
         </button>
@@ -225,7 +228,7 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
               shipment={s}
               currentAccount={currentAccount}
               isOwner={isOwner}
-              onRefresh={fetchShipments}
+              onRefresh={sync}
             />
           ))}
         </div>

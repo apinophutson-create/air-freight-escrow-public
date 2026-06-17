@@ -14,7 +14,8 @@ export default function Home() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all"); // all | pending | completed
 
-  function refresh() { setRefreshKey((k) => k + 1); setTab("list"); }
+  function bump() { setRefreshKey((k) => k + 1); }                 // re-fetch dashboard + list together
+  function refresh() { bump(); setTab("list"); }
   function selectStatus(s) {
     setStatusFilter((cur) => (cur === s ? "all" : s)); // toggle
     setTab("list");
@@ -49,7 +50,7 @@ export default function Home() {
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 space-y-6">
 
         {/* Vault overview (aggregate totals; clickable Pending/Completed) */}
-        <VaultDashboard statusFilter={statusFilter} onSelectStatus={selectStatus} />
+        <VaultDashboard statusFilter={statusFilter} onSelectStatus={selectStatus} refreshKey={refreshKey} />
 
         {/* Tabs */}
         <div className="flex gap-2 border-b border-slate-200">
@@ -68,10 +69,11 @@ export default function Home() {
           <CreateShipmentForm account={account} onCreated={refresh} />
         ) : (
           <ShipmentList
-            key={refreshKey}
             currentAccount={account}
             statusFilter={statusFilter}
             onClearStatus={() => setStatusFilter("all")}
+            refreshKey={refreshKey}
+            onRefresh={bump}
           />
         )}
 

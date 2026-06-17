@@ -8,7 +8,7 @@ import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib
  * without exposing individual A<->B transactions. Pending / Completed cards are
  * clickable and drive the (privacy-scoped) list filter.
  */
-export default function VaultDashboard({ statusFilter, onSelectStatus }) {
+export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKey }) {
   const [agg, setAgg] = useState(null);
 
   const load = useCallback(async () => {
@@ -29,9 +29,14 @@ export default function VaultDashboard({ statusFilter, onSelectStatus }) {
     } catch (e) { /* read-only; ignore */ }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // re-fetch on mount, when the parent bumps refreshKey, and every 20s (backstop)
+  useEffect(() => {
+    load();
+    const id = setInterval(load, 20000);
+    return () => clearInterval(id);
+  }, [load, refreshKey]);
 
-  // live refresh on contract events
+  // live refresh on contract events (bonus; public-RPC polling can be unreliable)
   useEffect(() => {
     const c = getEventContract();
     if (!c) return;
@@ -54,8 +59,8 @@ export default function VaultDashboard({ statusFilter, onSelectStatus }) {
           value={`${formatToken(a.locked)} ${TOKEN_SYMBOL}`} label="เงินที่ Lock อยู่ใน Escrow" />
 
         <Card icon={<Coins size={18} className="text-purple-500" />}
-          value={`${formatToken(a.feesPending + a.feesDone)} ${TOKEN_SYMBOL}`} label="ค่าธรรมเนียมรวม"
-          sub={`รอ ${formatToken(a.feesPending)} · เสร็จ ${formatToken(a.feesDone)}`} />
+          value={`${formatToken(a.feesPending + a.feesDone)} ${TOKEN_SYMBOL}`} label="ค่าธรรมเนียมรวม (ทั้งระบบ)"
+          sub={`รอ ${formatToken(a.feesPending)} · เก็บแล้ว ${formatToken(a.feesDone)}`} />
 
         <Card icon={<Clock size={18} className="text-amber-500" />}
           value={a.pending} label="รายการที่รอ"
