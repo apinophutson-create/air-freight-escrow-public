@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, PackageSearch, Zap, Wallet, Loader2, TrendingUp, X } from "lucide-react";
+import { RefreshCw, PackageSearch, Zap, Wallet, Loader2, TrendingUp, X, Filter, Lock, Eye } from "lucide-react";
 import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 import ShipmentCard from "./ShipmentCard";
 
@@ -175,9 +175,11 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
             <span className="text-sm px-3 py-1.5 rounded-full font-medium bg-blue-600 text-white">รายการของฉัน</span>
           )}
           {statusLabel && (
-            <button onClick={() => onClearStatus?.()}
-              className="text-sm px-3 py-1.5 rounded-full font-medium bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
-              กรอง: {statusLabel} <X size={13} />
+            <button onClick={() => onClearStatus?.()} title="ล้างตัวกรอง"
+              className="text-sm px-3 py-1.5 rounded-full font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-colors flex items-center gap-1.5">
+              <Filter size={12} className="text-slate-400" />
+              {statusLabel}
+              <X size={13} className="text-slate-500" />
             </button>
           )}
         </div>
@@ -186,6 +188,17 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
           รีเฟรช
         </button>
       </div>
+
+      {/* Privacy remark */}
+      {currentAccount && (
+        <p className="flex items-center gap-1.5 text-xs text-slate-400 mb-3">
+          {isOwner && filter === "all" ? (
+            <><Eye size={13} className="text-slate-400 shrink-0" /> โหมดเจ้าของระบบ (Owner) — เห็นทุกรายการในระบบเพื่อการตรวจสอบ</>
+          ) : (
+            <><Lock size={13} className="text-slate-400 shrink-0" /> เพื่อความเป็นส่วนตัว แสดงเฉพาะรายการที่ wallet ของคุณเกี่ยวข้องเท่านั้น — ผู้อื่นเห็นได้เฉพาะยอดรวมใน Vault</>
+          )}
+        </p>
+      )}
 
       {/* List */}
       {!currentAccount ? (
