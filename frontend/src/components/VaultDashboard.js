@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Lock, Coins, Clock, CheckCircle2, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Lock, Coins, Clock, CheckCircle2, Banknote, RotateCcw } from "lucide-react";
 import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 
 /**
@@ -16,16 +16,14 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
       const c = await getContract(false);
       const awbs = await c.getAllShipments();
       const ships = await Promise.all(awbs.map((a) => c.getShipment(a)));
-      let locked = 0n, feesPending = 0n, feesDone = 0n, pending = 0, completed = 0;
-      const senders = new Set(), receivers = new Set();
+      let locked = 0n, feesPending = 0n, feesDone = 0n, settled = 0n, pending = 0, completed = 0, refunded = 0;
       for (const s of ships) {
         const st = Number(s.status);
-        if (s.forwarderB) senders.add(s.forwarderB.toLowerCase());
-        if (s.forwarderA) receivers.add(s.forwarderA.toLowerCase());
         if (st === 0 || st === 1) { locked += s.amount + s.platformFee; feesPending += s.platformFee; pending++; }
-        else if (st === 3) { feesDone += s.platformFee; completed++; }
+        else if (st === 3) { feesDone += s.platformFee; settled += s.amount; completed++; }
+        else if (st === 4) { refunded++; }
       }
-      setAgg({ locked, feesPending, feesDone, pending, completed, senders: senders.size, receivers: receivers.size, total: ships.length });
+      setAgg({ locked, feesPending, feesDone, settled, pending, completed, refunded, total: ships.length });
     } catch (e) { /* read-only; ignore */ }
   }, []);
 
@@ -45,7 +43,7 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
     return () => c.removeAllListeners();
   }, [load]);
 
-  const a = agg || { locked: 0n, feesPending: 0n, feesDone: 0n, pending: 0, completed: 0, senders: 0, receivers: 0 };
+  const a = agg || { locked: 0n, feesPending: 0n, feesDone: 0n, settled: 0n, pending: 0, completed: 0, refunded: 0 };
 
   return (
     <div className="space-y-3">
@@ -70,11 +68,12 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
           value={a.completed} label="รายการสำเร็จ"
           active={statusFilter === "completed"} onClick={() => onSelectStatus?.("completed")} />
 
-        <Card icon={<ArrowUpRight size={18} className="text-indigo-500" />}
-          value={a.senders} label="ผู้ส่ง (ผู้จ่ายเงิน)" />
+        <Card icon={<Banknote size={18} className="text-emerald-600" />}
+          value={`${formatToken(a.settled)} ${TOKEN_SYMBOL}`} label="มูลค่าที่จ่ายสำเร็จรวม" />
 
-        <Card icon={<ArrowDownLeft size={18} className="text-sky-500" />}
-          value={a.receivers} label="ผู้รับ (ผู้รับเงิน)" />
+        <Card icon={<RotateCcw size={18} className="text-slate-500" />}
+          value={a.refunded} label="คืนเงินแล้ว (Refunded)"
+          active={statusFilter === "refunded"} onClick={() => onSelectStatus?.("refunded")} />
       </div>
     </div>
   );

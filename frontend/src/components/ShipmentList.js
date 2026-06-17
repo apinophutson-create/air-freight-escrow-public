@@ -116,9 +116,15 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
   const matchStatus = (st) =>
     statusFilter === "pending" ? (st === 0 || st === 1)
     : statusFilter === "completed" ? (st === 3)
+    : statusFilter === "refunded" ? (st === 4)
     : true;
   const filtered = scoped.filter((s) => matchStatus(Number(s.status)));
-  const statusLabel = statusFilter === "pending" ? "รอ" : statusFilter === "completed" ? "สำเร็จ" : null;
+  const statusLabel = statusFilter === "pending" ? "รอ"
+    : statusFilter === "completed" ? "สำเร็จ"
+    : statusFilter === "refunded" ? "คืนเงิน" : null;
+  const ownerSeesAll = isOwner && filter === "all";
+  // global count for the active status (for the "your X of total Y" hint)
+  const globalForStatus = statusLabel ? shipments.filter((s) => matchStatus(Number(s.status))).length : 0;
 
   return (
     <div>
@@ -194,12 +200,19 @@ export default function ShipmentList({ currentAccount, statusFilter = "all", onC
 
       {/* Privacy remark */}
       {currentAccount && (
-        <p className="flex items-center gap-1.5 text-xs text-slate-400 mb-3">
-          {isOwner && filter === "all" ? (
+        <p className="flex items-center gap-1.5 text-xs text-slate-400 mb-2">
+          {ownerSeesAll ? (
             <><Eye size={13} className="text-slate-400 shrink-0" /> โหมดเจ้าของระบบ (Owner) — เห็นทุกรายการในระบบเพื่อการตรวจสอบ</>
           ) : (
             <><Lock size={13} className="text-slate-400 shrink-0" /> เพื่อความเป็นส่วนตัว แสดงเฉพาะรายการที่ wallet ของคุณเกี่ยวข้องเท่านั้น — ผู้อื่นเห็นได้เฉพาะยอดรวมใน Vault</>
           )}
+        </p>
+      )}
+
+      {/* "your X of total Y" hint when a status card is clicked */}
+      {currentAccount && statusLabel && !ownerSeesAll && (
+        <p className="text-xs text-slate-500 mb-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+          แสดงเฉพาะของคุณ <strong>{filtered.length}</strong> รายการ จากทั้งหมด <strong>{globalForStatus}</strong> รายการสถานะ “{statusLabel}” ในระบบ
         </p>
       )}
 
