@@ -5,15 +5,20 @@ import { Plane, Radio, BookOpen } from "lucide-react";
 import WalletConnect from "../components/WalletConnect";
 import CreateShipmentForm from "../components/CreateShipmentForm";
 import ShipmentList from "../components/ShipmentList";
-import StatsBar from "../components/StatsBar";
+import VaultDashboard from "../components/VaultDashboard";
 import { CONTRACT_ADDRESS } from "../lib/contract";
 
 export default function Home() {
   const [account, setAccount] = useState(null);
   const [tab, setTab] = useState("list");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [statusFilter, setStatusFilter] = useState("all"); // all | pending | completed
 
   function refresh() { setRefreshKey((k) => k + 1); setTab("list"); }
+  function selectStatus(s) {
+    setStatusFilter((cur) => (cur === s ? "all" : s)); // toggle
+    setTab("list");
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-blue-50">
@@ -43,8 +48,8 @@ export default function Home() {
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-        {/* Stats */}
-        <StatsBar />
+        {/* Vault overview (aggregate totals; clickable Pending/Completed) */}
+        <VaultDashboard statusFilter={statusFilter} onSelectStatus={selectStatus} />
 
         {/* Tabs */}
         <div className="flex gap-2 border-b border-slate-200">
@@ -62,7 +67,12 @@ export default function Home() {
         {tab === "create" && account ? (
           <CreateShipmentForm account={account} onCreated={refresh} />
         ) : (
-          <ShipmentList key={refreshKey} currentAccount={account} />
+          <ShipmentList
+            key={refreshKey}
+            currentAccount={account}
+            statusFilter={statusFilter}
+            onClearStatus={() => setStatusFilter("all")}
+          />
         )}
 
         {!account && tab !== "list" && (

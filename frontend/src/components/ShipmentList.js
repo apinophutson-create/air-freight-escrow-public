@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, PackageSearch, Zap, Wallet, Loader2, TrendingUp } from "lucide-react";
+import { RefreshCw, PackageSearch, Zap, Wallet, Loader2, TrendingUp, X } from "lucide-react";
 import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 import ShipmentCard from "./ShipmentCard";
 
@@ -12,10 +12,10 @@ const EVENT_MESSAGES = {
   Refunded:         (awb) => `↩ คืนเงินแล้ว — ${awb}`,
 };
 
-export default function ShipmentList({ currentAccount }) {
+export default function ShipmentList({ currentAccount, statusFilter = "all", onClearStatus }) {
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState("mine"); // all | mine — default ของฉัน เพื่อความเป็นส่วนตัว
+  const [filter, setFilter] = useState("all"); // owner: all|mine · others: forced to own
   const [notifications, setNotifications] = useState([]); // live event feed
   const [pending, setPending] = useState(0n);   // pending withdrawal balance
   const [withdrawing, setWithdrawing] = useState(false);
@@ -103,15 +103,19 @@ export default function ShipmentList({ currentAccount }) {
     fetchShipments();
   }, [fetchShipments]);
 
-  // viewers without a wallet see the public ledger by default
-  const effectiveFilter = currentAccount ? filter : "all";
-  const filtered = effectiveFilter === "mine"
-    ? shipments.filter(
-        (s) =>
-          s.forwarderA?.toLowerCase() === currentAccount?.toLowerCase() ||
-          s.forwarderB?.toLowerCase() === currentAccount?.toLowerCase()
-      )
-    : shipments;
+  // Privacy: a connected party sees only their own shipments; the platform owner
+  // may see all. Non-parties never see individual A<->B transactions (only the
+  // aggregate totals in the Vault dashboard).
+  const me = currentAccount?.toLowerCase();
+  const scoped = (isOwner && filter === "all")
+    ? shipments
+    : shipments.filter((s) => s.forwarderA?.toLowerCase() === me || s.forwarderB?.toLowerCase() === me);
+  const matchStatus = (st) =>
+    statusFilter === "pending" ? (st === 0 || st === 1)
+    : statusFilter === "completed" ? (st === 3)
+    : true;
+  const filtered = scoped.filter((s) => matchStatus(Number(s.status)));
+  const statusLabel = statusFilter === "pending" ? "รอ" : statusFilter === "completed" ? "สำเร็จ" : null;
 
   return (
     <div>
@@ -160,25 +164,20 @@ export default function ShipmentList({ currentAccount }) {
       )}
 
       {/* Toolbar */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFilter("all")}
-            title="บัญชีสาธารณะ — ข้อมูลบน blockchain เปิดให้ตรวจสอบได้ (auditability)"
-            className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
-              effectiveFilter === "all" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            บัญชีสาธารณะ ({shipments.length})
-          </button>
-          {currentAccount && (
-            <button
-              onClick={() => setFilter("mine")}
-              className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
-                effectiveFilter === "mine" ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              ของฉัน
+      <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          {isOwner ? (
+            <>
+              <FilterPill active={filter === "all"} onClick={() => setFilter("all")}>ทั้งหมด (owner)</FilterPill>
+              <FilterPill active={filter === "mine"} onClick={() => setFilter("mine")}>ของฉัน</FilterPill>
+            </>
+          ) : (
+            <span className="text-sm px-3 py-1.5 rounded-full font-medium bg-blue-600 text-white">รายการของฉัน</span>
+          )}
+          {statusLabel && (
+            <button onClick={() => onClearStatus?.()}
+              className="text-sm px-3 py-1.5 rounded-full font-medium bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
+              กรอง: {statusLabel} <X size={13} />
             </button>
           )}
         </div>
@@ -189,7 +188,13 @@ export default function ShipmentList({ currentAccount }) {
       </div>
 
       {/* List */}
-      {loading && filtered.length === 0 ? (
+      {!currentAccount ? (
+        <div className="text-center py-12 text-slate-400">
+          <PackageSearch size={32} className="mx-auto mb-2 opacity-50" />
+          <p className="text-sm">เชื่อมต่อ MetaMask เพื่อดูรายการของคุณ</p>
+          <p className="text-xs mt-1 text-slate-300">ยอดรวมทั้งระบบดูได้ที่การ์ด “ภาพรวม Vault” ด้านบน</p>
+        </div>
+      ) : loading && filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-500">
           <RefreshCw size={24} className="animate-spin mx-auto mb-2" />
           กำลังโหลด...
@@ -197,7 +202,7 @@ export default function ShipmentList({ currentAccount }) {
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-400">
           <PackageSearch size={32} className="mx-auto mb-2 opacity-50" />
-          <p className="text-sm">ยังไม่มีรายการขนส่ง</p>
+          <p className="text-sm">{statusLabel ? `ไม่มีรายการสถานะ “${statusLabel}”` : "ยังไม่มีรายการขนส่ง"}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -213,5 +218,16 @@ export default function ShipmentList({ currentAccount }) {
         </div>
       )}
     </div>
+  );
+}
+
+function FilterPill({ active, onClick, children }) {
+  return (
+    <button onClick={onClick}
+      className={`text-sm px-3 py-1.5 rounded-full font-medium transition-colors ${
+        active ? "bg-blue-600 text-white" : "bg-white border text-slate-600 hover:bg-slate-50"
+      }`}>
+      {children}
+    </button>
   );
 }

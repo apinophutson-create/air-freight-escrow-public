@@ -4,7 +4,16 @@ import Link from "next/link";
 import { Radio, Plane, Loader2, CheckCircle2, ArrowLeft, RefreshCw } from "lucide-react";
 import { getContract } from "../../lib/contract";
 
-const IATA_FLOW = ["BKD", "RCS", "MAN", "DEP", "ARR", "RCF", "DLV"];
+const IATA_LEGEND = [
+  { code: "BKD", th: "จองพื้นที่ขนส่งแล้ว", en: "Booked" },
+  { code: "RCS", th: "สายการบินรับสินค้าแล้ว", en: "Received from Shipper" },
+  { code: "MAN", th: "บรรจุในเที่ยวบินแล้ว", en: "Manifested" },
+  { code: "DEP", th: "เครื่องบินออกเดินทาง", en: "Departed" },
+  { code: "ARR", th: "เครื่องบินถึงปลายทาง", en: "Arrived" },
+  { code: "RCF", th: "ปลายทางรับสินค้าแล้ว ← จุดปล่อยเงิน", en: "Received from Flight" },
+  { code: "DLV", th: "ส่งมอบสินค้าเรียบร้อย", en: "Delivered" },
+];
+const IATA_FLOW = IATA_LEGEND.map((x) => x.code);
 
 export default function OraclePanel() {
   const [shipments, setShipments] = useState([]);
@@ -76,13 +85,57 @@ export default function OraclePanel() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-5">
-        <div className="card p-4 text-sm text-slate-600">
-          <p className="font-semibold text-slate-700 mb-1">แผงควบคุม Oracle (จำลอง data feed สายการบิน)</p>
-          <p className="text-xs leading-relaxed">
-            ในระบบจริง Oracle จะอ่านสถานะจาก IATA ONE Record API ({IATA_FLOW.join("→")}) อัตโนมัติ
-            หน้านี้จำลองให้กดยืนยันสถานะ <strong>RCF</strong> เอง — เมื่อครบ <em>M-of-N</em> attestations
-            Smart Contract จะปล่อยเงินทันที (เซ็นด้วย oracle wallet ฝั่ง server)
+        <div className="card p-4 space-y-3">
+          <div>
+            <p className="font-semibold text-slate-700 mb-1">แผงควบคุม Oracle — ตัวกลางส่งข้อมูลจากโลกจริงเข้า Blockchain</p>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Oracle ทำหน้าที่ตรวจสอบสถานะการขนส่งสินค้าทางอากาศจากระบบสายการบิน แล้วส่งให้ Smart Contract รับรู้
+              เมื่อสินค้าถึงปลายทาง (สถานะ <strong>RCF</strong>) และมี Oracle ยืนยันครบเกณฑ์ <em>M-of-N</em> →
+              Smart Contract ปล่อยเงินให้ผู้ขายอัตโนมัติ ไม่ต้องมีคนกลางอนุมัติ
+            </p>
+          </div>
+          <p className="text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-amber-800">
+            🧪 หน้านี้เป็น <strong>ระบบจำลอง (Demo)</strong> — แทนการเชื่อมสายการบินจริง ผู้ใช้กดปุ่ม “ยืนยัน RCF” เองเพื่อทดสอบการทำงาน
           </p>
+
+          <details className="text-xs">
+            <summary className="cursor-pointer text-sky-600 font-medium select-none">
+              📖 อธิบายเพิ่มเติม — สถานะ IATA, M-of-N, ลายเซ็นดิจิทัล
+            </summary>
+            <div className="mt-3 space-y-3 text-slate-600">
+              <div>
+                <p className="font-semibold text-slate-700 mb-1">สถานะการขนส่งของสายการบิน (IATA) เรียงตามลำดับ</p>
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                  <table className="w-full text-[11px]">
+                    <tbody>
+                      {IATA_LEGEND.map((x) => (
+                        <tr key={x.code} className={`border-b border-slate-100 ${x.code === "RCF" ? "bg-green-50" : ""}`}>
+                          <td className="px-2 py-1 font-mono font-bold text-slate-700 w-12">{x.code}</td>
+                          <td className="px-2 py-1">{x.th}</td>
+                          <td className="px-2 py-1 text-slate-400">{x.en}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-1 text-slate-500">ระบบจริง: Oracle เชื่อม IATA <strong>ONE Record API</strong> เมื่อสถานะไล่ {IATA_FLOW.join("→")} จะดึงมาอัตโนมัติแล้วแจ้ง Smart Contract</p>
+              </div>
+
+              <div>
+                <p className="font-semibold text-slate-700">M-of-N Attestations คืออะไร</p>
+                <p>กลไกยืนยันจากหลายฝ่าย เช่น มี Oracle 5 ตัว (N=5) กำหนดให้ต้องเห็นตรงกันอย่างน้อย 3 ตัว (M=3) จึงถือว่าข้อมูลน่าเชื่อถือ — ลดความเสี่ยงจาก Oracle ตัวเดียวที่อาจผิดพลาดหรือถูกแฮ็ก</p>
+              </div>
+
+              <div>
+                <p className="font-semibold text-slate-700">“เซ็นด้วย oracle wallet ฝั่ง server” หมายถึง</p>
+                <p>Oracle แต่ละตัวมี wallet ของตัวเอง เมื่อส่งข้อมูลว่าสถานะเป็น RCF จะใช้ private key ลงลายเซ็นดิจิทัล เพื่อพิสูจน์ว่าข้อมูล (1) มาจาก Oracle ตัวจริง และ (2) ไม่ถูกแก้ไขระหว่างทาง Smart Contract จึงเชื่อถือได้</p>
+              </div>
+
+              <p className="bg-slate-50 border border-slate-200 rounded px-3 py-2">
+                เปรียบเทียบง่ายๆ เหมือน <strong>เอสโครว์อัตโนมัติ</strong>: เมื่อระบบตรวจพบว่าสินค้าถึงปลายทางจริง และมีพยานดิจิทัลยืนยันครบเกณฑ์ เงินจะถูกโอนทันทีโดยไม่ต้องมีคนกลางมานั่งอนุมัติ
+              </p>
+            </div>
+          </details>
         </div>
 
         <div className="flex items-center justify-between">

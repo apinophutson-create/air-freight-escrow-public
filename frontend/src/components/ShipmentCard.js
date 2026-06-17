@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ethers } from "ethers";
 import {
   FileText, CheckCircle2, XCircle, RotateCcw,
-  ChevronDown, ChevronUp, Loader2, ExternalLink, ShieldCheck, Upload,
+  ChevronDown, ChevronUp, Loader2, ExternalLink, ShieldCheck, Upload, ArrowRight,
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import {
@@ -24,7 +24,6 @@ export default function ShipmentCard({ shipment, currentAccount, isOwner = false
   const s = shipment;
   const isForwarderA = currentAccount?.toLowerCase() === s.forwarderA?.toLowerCase();
   const isForwarderB = currentAccount?.toLowerCase() === s.forwarderB?.toLowerCase();
-  const isParty = isForwarderA || isForwarderB || isOwner; // parties + platform owner see commercial data
   const hasDocHash = s.awbDocHash && s.awbDocHash !== ethers.ZeroHash;
 
   // Verify: file hash takes precedence over text
@@ -79,7 +78,7 @@ export default function ShipmentCard({ shipment, currentAccount, isOwner = false
         <div className="flex items-center gap-3 shrink-0">
           <StatusBadge status={status} />
           <span className="font-mono text-sm font-semibold text-slate-700">
-            {isParty ? `${formatToken(s.amount)} ${TOKEN_SYMBOL}` : `••• ${TOKEN_SYMBOL}`}
+            {formatToken(s.amount)} {TOKEN_SYMBOL}
           </span>
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
@@ -88,17 +87,27 @@ export default function ShipmentCard({ shipment, currentAccount, isOwner = false
       {/* Detail */}
       {expanded && (
         <div className="border-t border-slate-100 p-4 space-y-4">
-          {!isParty && (
-            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              🔒 ข้อมูลการค้า (มูลค่า · สินค้า) ถูกซ่อน — เห็นเฉพาะคู่สัญญา (ความเป็นส่วนตัวระดับ UI)
-            </p>
-          )}
+          {/* From (payer B) -> To (payee A) summary */}
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+            <div className="text-center min-w-0">
+              <p className="text-[11px] text-slate-400 uppercase">ผู้จ่าย · Forwarder B</p>
+              <p className="font-mono text-sm text-slate-700 truncate">{shortenAddress(s.forwarderB)}</p>
+            </div>
+            <div className="flex flex-col items-center text-slate-400 shrink-0 px-1">
+              <span className="font-mono text-sm font-bold text-slate-800">{formatToken(s.amount)} {TOKEN_SYMBOL}</span>
+              <ArrowRight size={16} className="text-blue-500" />
+            </div>
+            <div className="text-center min-w-0">
+              <p className="text-[11px] text-slate-400 uppercase">ผู้รับ · Forwarder A</p>
+              <p className="font-mono text-sm text-slate-700 truncate">{shortenAddress(s.forwarderA)}</p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
-            <InfoRow label="Forwarder A (ผู้รับเงิน)" value={shortenAddress(s.forwarderA)} mono />
-            <InfoRow label="Forwarder B (ผู้จ่ายเงิน)" value={shortenAddress(s.forwarderB)} mono />
-            <InfoRow label="ล็อคเงิน" value={isParty ? `${formatToken(s.amount)} ${TOKEN_SYMBOL}` : "🔒 ส่วนตัว"} />
-            <InfoRow label="ค่าธรรมเนียม" value={isParty ? `${formatToken(s.platformFee)} ${TOKEN_SYMBOL}` : "🔒 ส่วนตัว"} />
-            <InfoRow label="สินค้า" value={isParty ? s.cargoDescription : "🔒 ส่วนตัว"} />
+            <InfoRow label="ค่าธรรมเนียม (0.5%)" value={`${formatToken(s.platformFee)} ${TOKEN_SYMBOL}`} />
+            <InfoRow label="สินค้า" value={s.cargoDescription} />
+            <InfoRow label="เที่ยวบิน" value={s.flightNumber} />
+            <InfoRow label="เส้นทาง" value={`${s.origin} → ${s.destination}`} />
             <InfoRow label="สร้างเมื่อ" value={formatDate(s.createdAt)} />
             {s.awbSubmittedAt > 0n && <InfoRow label="ส่ง AWB เมื่อ" value={formatDate(s.awbSubmittedAt)} />}
             {status === 1 && (
