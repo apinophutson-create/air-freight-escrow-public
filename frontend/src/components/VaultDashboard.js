@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Lock, Coins, Clock, CheckCircle2, Banknote, RotateCcw, Users } from "lucide-react";
+import { Lock, Coins, Clock, CheckCircle2, Banknote, RotateCcw, Users, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 
 /**
@@ -79,9 +79,26 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
           value={a.refunded} label="คืนเงินแล้ว (Refunded)"
           active={statusFilter === "refunded"} onClick={() => onSelectStatus?.("refunded")} />
 
-        <Card icon={<Users size={18} className="text-indigo-500" />}
-          value={a.participants} label="ผู้ใช้ในระบบ (wallet ไม่ซ้ำ)"
-          sub={`ผู้จ่าย ${a.senders} · ผู้รับ ${a.receivers}`} />
+        {/* Participants — two clear role counts (concrete, not an abstract dedup number) */}
+        <div className="card p-4 flex items-center gap-3 sm:col-span-2">
+          <div className="p-2 bg-slate-50 rounded-lg shrink-0"><Users size={18} className="text-indigo-500" /></div>
+          <div className="min-w-0">
+            <p className="text-xs text-slate-500 leading-tight mb-1">คู่ค้าในระบบ — จำนวน wallet ที่ใช้งาน (ไม่นับซ้ำ)</p>
+            <div className="flex items-center gap-5">
+              <span className="flex items-center gap-1.5">
+                <ArrowUpRight size={15} className="text-indigo-500" />
+                <span className="text-lg font-bold text-slate-800 leading-none">{a.senders}</span>
+                <span className="text-xs text-slate-500">ผู้จ่าย (B)</span>
+              </span>
+              <span className="h-5 w-px bg-slate-200" />
+              <span className="flex items-center gap-1.5">
+                <ArrowDownLeft size={15} className="text-sky-500" />
+                <span className="text-lg font-bold text-slate-800 leading-none">{a.receivers}</span>
+                <span className="text-xs text-slate-500">ผู้รับ (A)</span>
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
