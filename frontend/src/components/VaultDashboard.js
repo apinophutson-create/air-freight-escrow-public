@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Lock, Coins, Clock, CheckCircle2, Banknote, RotateCcw, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Lock, Coins, Clock, CheckCircle2, Banknote, RotateCcw, Users } from "lucide-react";
 import { getContract, getEventContract, formatToken, TOKEN_SYMBOL } from "../lib/contract";
 
 /**
@@ -26,7 +26,8 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
         else if (st === 3) { feesDone += s.platformFee; settled += s.amount; completed++; }
         else if (st === 4) { refunded++; }
       }
-      setAgg({ locked, feesPending, feesDone, settled, pending, completed, refunded, senders: senders.size, receivers: receivers.size, total: ships.length });
+      const participants = new Set([...senders, ...receivers]); // unique wallets in either role
+      setAgg({ locked, feesPending, feesDone, settled, pending, completed, refunded, senders: senders.size, receivers: receivers.size, participants: participants.size, total: ships.length });
     } catch (e) { /* read-only; ignore */ }
   }, []);
 
@@ -46,7 +47,7 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
     return () => c.removeAllListeners();
   }, [load]);
 
-  const a = agg || { locked: 0n, feesPending: 0n, feesDone: 0n, settled: 0n, pending: 0, completed: 0, refunded: 0, senders: 0, receivers: 0 };
+  const a = agg || { locked: 0n, feesPending: 0n, feesDone: 0n, settled: 0n, pending: 0, completed: 0, refunded: 0, senders: 0, receivers: 0, participants: 0 };
 
   return (
     <div className="space-y-3">
@@ -78,11 +79,9 @@ export default function VaultDashboard({ statusFilter, onSelectStatus, refreshKe
           value={a.refunded} label="คืนเงินแล้ว (Refunded)"
           active={statusFilter === "refunded"} onClick={() => onSelectStatus?.("refunded")} />
 
-        <Card icon={<ArrowUpRight size={18} className="text-indigo-500" />}
-          value={a.senders} label="ผู้ส่ง (ผู้จ่ายเงิน)" sub="wallet ไม่ซ้ำ" />
-
-        <Card icon={<ArrowDownLeft size={18} className="text-sky-500" />}
-          value={a.receivers} label="ผู้รับ (ผู้รับเงิน)" sub="wallet ไม่ซ้ำ" />
+        <Card icon={<Users size={18} className="text-indigo-500" />}
+          value={a.participants} label="ผู้ใช้ในระบบ (wallet ไม่ซ้ำ)"
+          sub={`ผู้จ่าย ${a.senders} · ผู้รับ ${a.receivers}`} />
       </div>
     </div>
   );
