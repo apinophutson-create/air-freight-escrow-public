@@ -165,4 +165,4 @@ frontend/.env.local   frontend/.next/      cache/
 - **Settlement is fully automated** — release on oracle RCF; the only fallback is an automatic timeout refund. No human arbiter / dispute resolution (removed to eliminate the centralized trust point).
 - **Superseded deployments:** escrow `0x030c…CC32`→`0x3818…` (no-dispute); V1 ETH-based `0x58Ed…671f06`
 
-See the research paper draft: [paper/freight-escrow-paper.md](paper/freight-escrow-paper.md) · analysis artifacts in [paper/reports/](paper/reports/).
+Research paper (IEEE two-column Word): [paper/Air-Freight-Escrow-Paper-IEEE.docx](paper/Air-Freight-Escrow-Paper-IEEE.docx) · editable source [paper/Air-Freight-Escrow-Paper.md](paper/Air-Freight-Escrow-Paper.md) · analysis artifacts in [paper/reports/](paper/reports/).
