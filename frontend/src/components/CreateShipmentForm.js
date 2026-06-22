@@ -55,12 +55,18 @@ export default function CreateShipmentForm({ account, onCreated }) {
   async function getFaucet() {
     setError(""); setFauceting(true);
     try {
-      const token = await getTokenContract(true);
-      const tx = await token.faucet();
-      await tx.wait();
+      // Serverless faucet: owner wallet mints CGX to the user — no 24h cooldown,
+      // requestable anytime, and the user pays no gas.
+      const res = await fetch("/api/faucet", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ to: account }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Faucet failed");
       await loadBalance();
     } catch (err) {
-      setError(err.reason || err.message || "Faucet failed");
+      setError(err.message || "Faucet failed");
     } finally {
       setFauceting(false);
     }

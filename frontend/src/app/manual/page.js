@@ -60,7 +60,7 @@ export default function Manual() {
             วาง address ของ wallet ที่หน้า faucet → กดขอ → รอ ETH เข้า
           </Step>
           <Step n="0.4" title={`รับเหรียญ ${TOKEN_SYMBOL} (ใช้ล็อกเป็นค่าระวาง)`} icon={<Coins size={14} />}>
-            ที่หน้าหลัก → แท็บ <b>“+ สร้างรายการใหม่”</b> → กดปุ่ม <b>“ขอ {TOKEN_SYMBOL} ฟรี”</b> → ยืนยันใน MetaMask → ได้ 10,000 {TOKEN_SYMBOL} (ขอได้ทุก 24 ชม.)
+            ที่หน้าหลัก → แท็บ <b>“+ สร้างรายการใหม่”</b> → กดปุ่ม <b>“ขอ {TOKEN_SYMBOL} ฟรี”</b> → ได้ 10,000 {TOKEN_SYMBOL} เข้ากระเป๋าทันที — <b>ขอได้ไม่จำกัด เมื่อไหร่ก็ได้</b> (ระบบ mint ให้ฝั่งเซิร์ฟเวอร์ ไม่ต้องยืนยันใน MetaMask และไม่เสีย gas)
           </Step>
           <Step n="0.5" title={`เพิ่ม ${TOKEN_SYMBOL} ให้โชว์ใน MetaMask`} icon={<PlusCircle size={14} />}>
             กดปุ่ม <b>“เพิ่มใน MetaMask”</b> (ข้างปุ่มขอ {TOKEN_SYMBOL}) → MetaMask เด้งถาม → กด Add — หรือ import เองด้วย address: <Code>{TOKEN_ADDRESS}</Code>
