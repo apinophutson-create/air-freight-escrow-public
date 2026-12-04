@@ -72,7 +72,6 @@ export async function POST(req) {
     const status = Number(shipment.status);
     if (status === 3) return json({ ok: false, error: "รายการนี้ปล่อยเงินไปแล้ว (Completed)" }, 409);
     if (status === 4) return json({ ok: false, error: "รายการนี้คืนเงินไปแล้ว (Refunded)" }, 409);
-    if (status === 5) return json({ ok: false, error: "รายการนี้อยู่ระหว่างพิพาท (Disputed)" }, 409);
 
     // เรียก attestRCF — เมื่อครบ M-of-N attestations contract จะปล่อยเงินอัตโนมัติ
     const tx = await contract.attestRCF(awbNumber);
