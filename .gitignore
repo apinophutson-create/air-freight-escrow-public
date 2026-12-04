@@ -6,3 +6,10 @@ frontend/.next/
 frontend/node_modules/
 oracle/node_modules/
 oracle/mock-api/node_modules/
+
+# local env files hold private keys (e.g. frontend/.env.local -> ORACLE_PRIVATE_KEY) — never commit
+.env*.local
+# macOS
+.DS_Store
+# Claude Code personal settings
+.claude/settings.local.json
