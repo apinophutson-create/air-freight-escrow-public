@@ -6,6 +6,8 @@ Forwarder B (ผู้ซื้อ) ล็อก stablecoin (CGX) เข้า S
 
 🔗 **Production:** https://air-freight-escrow.vercel.app/
 
+👥 **ทีมที่จะพัฒนาต่อ:** เริ่มที่ [HANDOFF.md](HANDOFF.md) — วิธีรับช่วง + ข้อจำกัดที่รู้อยู่
+
 ---
 
 ## โครงสร้างโปรเจกต์
@@ -13,13 +15,17 @@ Forwarder B (ผู้ซื้อ) ล็อก stablecoin (CGX) เข้า S
 ```
 .
 ├── contracts/          Smart contracts (Solidity 0.8.28)
-│   ├── FreightEscrow.sol        สัญญาหลัก (escrow + ปล่อยเงิน)
-│   ├── EscrowVault.sol
-│   ├── FreightEscrowToken.sol
-│   └── MockUSDC.sol
+│   ├── FreightEscrowV2.sol      ★ สัญญาหลักที่ใช้งานจริง (escrow + oracle M-of-N + timeout)
+│   ├── MockUSDC.sol             contract CargoX (CGX) — ERC-20 จำลอง stablecoin
+│   ├── FreightEscrow.sol        รุ่นเก่า V1 (ETH) — เก็บไว้อ้างอิง
+│   ├── FreightEscrowToken.sol   รุ่นเก่า — เก็บไว้อ้างอิง
+│   └── EscrowVault.sol          รุ่นทดลอง — ไม่ได้ใช้ในระบบปัจจุบัน
 ├── scripts/            สคริปต์ deploy contract
-│   ├── deploy.js                deploy FreightEscrow
-│   └── deployCGX.js
+│   ├── deployV2.js              ★ deploy CargoX + FreightEscrowV2 (ใช้ตัวนี้)
+│   ├── redeployEscrow.js        deploy เฉพาะ FreightEscrowV2 โดยใช้ CGX เดิม
+│   ├── deployCGX.js             deploy เฉพาะ CargoX (CGX)
+│   ├── smokeTestV2.js           ทดสอบ flow จริงบน Sepolia
+│   └── deploy.js                deploy รุ่นเก่า V1 (FreightEscrow)
 ├── test/               Unit tests (Hardhat)
 ├── oracle/             Oracle service อ่านสถานะเที่ยวบิน → trigger ปล่อยเงิน
 │   ├── awbOracle.js
@@ -72,15 +78,15 @@ ORACLE_PRIVATE_KEY=your_oracle_private_key # จะใช้ตัวเดี�
 ### ตั้งค่า `frontend/.env.local`
 ```ini
 # Public (ไป browser ได้)
-NEXT_PUBLIC_CONTRACT_ADDRESS=0x58Ed8b8EEd6E27525999845a1564DF8190671f06
+NEXT_PUBLIC_CONTRACT_ADDRESS=0x...   # FreightEscrowV2 (ได้จาก npm run deploy:v2)
+NEXT_PUBLIC_TOKEN_ADDRESS=0x...      # CargoX (CGX)
 NEXT_PUBLIC_CHAIN_ID=11155111
 NEXT_PUBLIC_CHAIN_NAME=Sepolia
 NEXT_PUBLIC_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
 
-# Server-side only (สำหรับ serverless oracle + passphrase gate)
+# Server-side only (ใช้โดย /api/oracle/confirm-rcf และ /api/faucet — ห้ามมี prefix NEXT_PUBLIC)
 SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
 ORACLE_PRIVATE_KEY=key_ของ_wallet_ที่_deploy_contract   # ต้องมี Sepolia ETH
-APP_PASSPHRASE=รหัสผ่านเข้าหน้าเว็บ                       # เว้นว่าง = ปิด gate
 ```
 
 ---
@@ -91,11 +97,12 @@ APP_PASSPHRASE=รหัสผ่านเข้าหน้าเว็บ     
 ```bash
 npx hardhat compile           # คอมไพล์ contract → สร้าง artifacts/
 npm test                      # รัน unit tests
-npm run deploy:sepolia        # deploy FreightEscrow ขึ้น Sepolia
-npm run deploy:local          # deploy ขึ้น hardhat node ในเครื่อง
+npm run deploy:v2             # ★ deploy CargoX + FreightEscrowV2 ขึ้น Sepolia
+npm run deploy:v2:local       # deploy ชุดเดียวกันขึ้น hardhat node ในเครื่อง
+npm run test:gas              # รันเทสต์พร้อมรายงาน gas
 npm run node                  # รัน local blockchain (hardhat node)
 ```
-หลัง `deploy:sepolia` สคริปต์จะ print ที่อยู่ contract — เอาไปใส่ `CONTRACT_ADDRESS` ใน `.env` และ `NEXT_PUBLIC_CONTRACT_ADDRESS` ในเว็บ
+หลัง `deploy:v2` สคริปต์จะ print ที่อยู่ทั้ง 2 contract — เอาไปใส่ `CONTRACT_ADDRESS` ใน `.env` และ `NEXT_PUBLIC_CONTRACT_ADDRESS` + `NEXT_PUBLIC_TOKEN_ADDRESS` ในเว็บ (`deploy:sepolia` / `deploy:local` เดิมเป็นของ V1 รุ่นเก่า)
 
 ### เว็บ (จาก `frontend/`)
 ```bash
@@ -120,7 +127,7 @@ npm start                     # รัน oracle service (อ่านสถา�
 |---------|-----|
 | **Root Directory** | `frontend` |
 | Build / Install / Output Command | **ใช้ค่า default ของ Next.js** (ปิด Override — อย่าใส่ `cd frontend`) |
-| Env: `NEXT_PUBLIC_CONTRACT_ADDRESS` | `0x030c8953461Af77ABc2Cb8D8B1a246B5835fEA6C` (FreightEscrowV2) |
+| Env: `NEXT_PUBLIC_CONTRACT_ADDRESS` | `0x3818933C92dd9Bc251D40eF78988C2DCf600CC32` (FreightEscrowV2 ที่ใช้อยู่) |
 | Env: `NEXT_PUBLIC_TOKEN_ADDRESS` | `0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c` (CargoX/CGX) |
 | Env: `SEPOLIA_RPC_URL` | RPC จาก Alchemy/Infura (สำหรับ serverless oracle) |
 | Env: `ORACLE_PRIVATE_KEY` | key ของ wallet ที่เป็น oracle (deployer) มี Sepolia ETH |
@@ -139,7 +146,7 @@ npm start                     # รัน oracle service (อ่านสถา�
 - แยกบทบาท Oracle ออกจาก dApp ของ Forwarder (separation of concerns) — โค้ด poll-API เดิมยังอยู่ใน [oracle/](oracle/)
 
 **2. Wallet identity (ไม่มีรหัสผ่าน)**
-ตัวตนผู้ใช้คือ wallet (MetaMask) ตามมาตรฐาน web3 — ไม่มี username/password gate หน้ารายการ default แสดงเฉพาะ **"ของฉัน"** (รายการที่ wallet เป็นคู่ค้า) มีปุ่ม "ทั้งหมด" สำหรับดูรายการสาธารณะ
+ตัวตนผู้ใช้คือ wallet (MetaMask) ตามมาตรฐาน web3 — ไม่มี username/password gate หน้ารายการ default แสดงเฉพาะ **"ของฉัน"** (รายการที่ wallet เป็นคู่ค้า) · คนนอกเห็นแค่ยอดรวมในการ์ด "ภาพรวม Vault" · เฉพาะ owner ของ contract ที่มีปุ่ม "ทั้งหมด (owner)"
 
 **3. ชำระด้วย stablecoin CGX (ERC-20)**
 สร้างรายการต้อง `approve` แล้วล็อก CGX (กดปุ่ม "ขอ CGX ฟรี" รับจาก faucet) ผู้รับเงินกด **Withdraw** เพื่อถอน (pull-over-push) ฝั่ง B ตรวจ AWB hash จากเอกสารจริงได้ก่อนยืนยัน
@@ -163,6 +170,6 @@ frontend/.env.local   frontend/.next/      cache/
 - **CargoX (CGX) token** (verified ✓): [`0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c`](https://sepolia.etherscan.io/address/0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c#code)
 - **Platform Fee:** 0.5% · **Oracle threshold:** M-of-N (live demo M=1; M≥2 tested and settable via `setRequiredConfirmations`)
 - **Settlement is fully automated** — release on oracle RCF; the only fallback is an automatic timeout refund. No human arbiter / dispute resolution (removed to eliminate the centralized trust point).
-- **Superseded deployments:** escrow `0x030c…CC32`→`0x3818…` (no-dispute); V1 ETH-based `0x58Ed…671f06`
+- **Superseded deployments:** escrow `0x030c…EA6C`→`0x3818…CC32` (no-dispute); V1 ETH-based `0x58Ed…671f06`
 
-Research paper (IEEE two-column Word, figures embedded): [paper/Air-Freight-Escrow-Paper-IEEE.docx](paper/Air-Freight-Escrow-Paper-IEEE.docx) · Thai edition [paper/Air-Freight-Escrow-Paper-IEEE-TH.docx](paper/Air-Freight-Escrow-Paper-IEEE-TH.docx) (source [paper/Air-Freight-Escrow-Paper-TH.md](paper/Air-Freight-Escrow-Paper-TH.md), built via [paper/md2docx_ieee_th.py](paper/md2docx_ieee_th.py)) · editable English source [paper/Air-Freight-Escrow-Paper.md](paper/Air-Freight-Escrow-Paper.md) · figures regenerated by [paper/make_figures.py](paper/make_figures.py) into [paper/figures/](paper/figures/) · `.docx` rebuilt via [paper/md2docx_ieee.py](paper/md2docx_ieee.py) · analysis artifacts incl. the [citation audit](paper/reports/citation-audit.md) in [paper/reports/](paper/reports/).
+📄 Research paper ไม่ได้รวมอยู่ใน repo นี้ (เก็บแยก) · ทีมที่พัฒนาต่อ: อ่าน [HANDOFF.md](HANDOFF.md)
