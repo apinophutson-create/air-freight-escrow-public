@@ -8,6 +8,8 @@ Forwarder B (ผู้ซื้อ) ล็อก stablecoin (CGX) เข้า S
 
 👥 **ทีมที่จะพัฒนาต่อ:** เริ่มที่ [HANDOFF.md](HANDOFF.md) — วิธีรับช่วง + ข้อจำกัดที่รู้อยู่
 
+🧪 **FreightEscrowV3 (รุ่นแก้ไขจากผลรีวิว V2) + เทสต์ + รายงานวัดผล:** ดู [SUPPLEMENTARY.md](SUPPLEMENTARY.md)
+
 ---
 
 ## โครงสร้างโปรเจกต์
@@ -16,17 +18,25 @@ Forwarder B (ผู้ซื้อ) ล็อก stablecoin (CGX) เข้า S
 .
 ├── contracts/          Smart contracts (Solidity 0.8.28)
 │   ├── FreightEscrowV2.sol      ★ สัญญาหลักที่ใช้งานจริง (escrow + oracle M-of-N + timeout)
+│   ├── FreightEscrowV3.sol      รุ่นแก้ไขจากผลรีวิว V2 (oracle 2-of-3, governance timelock) — deploy แล้ว แต่เว็บยังใช้ V2
 │   ├── MockUSDC.sol             contract CargoX (CGX) — ERC-20 จำลอง stablecoin
+│   ├── tokens/MockUSDC.sol      contract MockUSDC (mUSDC, 6 decimals) — token ของ V3
+│   ├── mocks/                   token สำหรับเทสต์ (FeeOnTransferToken)
 │   ├── FreightEscrow.sol        รุ่นเก่า V1 (ETH) — เก็บไว้อ้างอิง
 │   ├── FreightEscrowToken.sol   รุ่นเก่า — เก็บไว้อ้างอิง
 │   └── EscrowVault.sol          รุ่นทดลอง — ไม่ได้ใช้ในระบบปัจจุบัน
-├── scripts/            สคริปต์ deploy contract
+├── scripts/            สคริปต์ deploy contract + วัดผล
 │   ├── deployV2.js              ★ deploy CargoX + FreightEscrowV2 (ใช้ตัวนี้)
+│   ├── deployV3.js              deploy mUSDC + FreightEscrowV3
+│   ├── measureLifecycleGas.js   วัด gas ต่อ 1 รอบ shipment
+│   ├── measureLatency.js        วัด latency (จำลอง หรือบน Sepolia)
+│   ├── cost_model.py            cost model + กราฟจุดคุ้มทุน
 │   ├── redeployEscrow.js        deploy เฉพาะ FreightEscrowV2 โดยใช้ CGX เดิม
 │   ├── deployCGX.js             deploy เฉพาะ CargoX (CGX)
 │   ├── smokeTestV2.js           ทดสอบ flow จริงบน Sepolia
 │   └── deploy.js                deploy รุ่นเก่า V1 (FreightEscrow)
-├── test/               Unit tests (Hardhat)
+├── test/               Unit tests (Hardhat) — รวม V3, invariant/ และ v2-findings/ (จำลองข้อบกพร่องของ V2)
+├── reports/            ผล Slither/Aderyn, coverage, gas, latency, cost model
 ├── oracle/             Oracle service อ่านสถานะเที่ยวบิน → trigger ปล่อยเงิน
 │   ├── awbOracle.js
 │   └── mock-api/                Mock API จำลองสถานะสายการบิน
@@ -100,9 +110,14 @@ npm test                      # รัน unit tests
 npm run deploy:v2             # ★ deploy CargoX + FreightEscrowV2 ขึ้น Sepolia
 npm run deploy:v2:local       # deploy ชุดเดียวกันขึ้น hardhat node ในเครื่อง
 npm run test:gas              # รันเทสต์พร้อมรายงาน gas
+npm run test:v3               # เทสต์ V3 + invariant (conservation)
+npm run test:findings         # เทสต์ที่จำลองข้อบกพร่องของ V2
+npm run deploy:v3             # deploy mUSDC + FreightEscrowV3 ขึ้น Sepolia (ตั้ง ORACLES / REQUIRED_CONFIRMATIONS ใน .env ก่อน)
 npm run node                  # รัน local blockchain (hardhat node)
 ```
 หลัง `deploy:v2` สคริปต์จะ print ที่อยู่ทั้ง 2 contract — เอาไปใส่ `CONTRACT_ADDRESS` ใน `.env` และ `NEXT_PUBLIC_CONTRACT_ADDRESS` + `NEXT_PUBLIC_TOKEN_ADDRESS` ในเว็บ (`deploy:sepolia` / `deploy:local` เดิมเป็นของ V1 รุ่นเก่า)
+
+คำสั่งวัดผลของ V3 (`gas:lifecycle`, `latency:sim`, `latency:sepolia`, `cost-model`) ดูใน [SUPPLEMENTARY.md](SUPPLEMENTARY.md)
 
 ### เว็บ (จาก `frontend/`)
 ```bash
@@ -168,6 +183,8 @@ frontend/.env.local   frontend/.next/      cache/
 - **Blockchain:** Ethereum Sepolia Testnet (chainId `11155111`)
 - **FreightEscrowV2** (verified ✓, no-arbiter): [`0x3818933C92dd9Bc251D40eF78988C2DCf600CC32`](https://sepolia.etherscan.io/address/0x3818933C92dd9Bc251D40eF78988C2DCf600CC32#code)
 - **CargoX (CGX) token** (verified ✓): [`0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c`](https://sepolia.etherscan.io/address/0x05d1E1322f3Fa137bCa9cdc73604b6CD4bc3d44c#code)
+- **FreightEscrowV3** (M = 2 of N = 3; web app still uses V2): [`0x8f8Bb7E99F98cCC378558E6E485E5906935b5841`](https://sepolia.etherscan.io/address/0x8f8Bb7E99F98cCC378558E6E485E5906935b5841#code)
+- **mUSDC token** (6 decimals, used by V3): [`0x7a1c596C749DAFBF072B39c4af581649D4B62286`](https://sepolia.etherscan.io/address/0x7a1c596C749DAFBF072B39c4af581649D4B62286#code)
 - **Platform Fee:** 0.5% · **Oracle threshold:** M-of-N (live demo M=1; M≥2 tested and settable via `setRequiredConfirmations`)
 - **Settlement is fully automated** — release on oracle RCF; the only fallback is an automatic timeout refund. No human arbiter / dispute resolution (removed to eliminate the centralized trust point).
 - **Superseded deployments:** escrow `0x030c…EA6C`→`0x3818…CC32` (no-dispute); V1 ETH-based `0x58Ed…671f06`

@@ -1,0 +1,420 @@
+{
+  "assumptions": {
+    "contract": "V3",
+    "G": 598236,
+    "G_V3": 598236,
+    "G_V2": 683165,
+    "beta": 0.005,
+    "f_min": 100.0,
+    "d": 50.0,
+    "lambdas": [
+      0.0075,
+      0.015
+    ],
+    "alpha_range_usd": [
+      500,
+      100000
+    ]
+  },
+  "sensitivity_gas_usd": {
+    "0.01": {
+      "2000": 0.012,
+      "3000": 0.018,
+      "5000": 0.03
+    },
+    "1": {
+      "2000": 1.196,
+      "3000": 1.795,
+      "5000": 2.991
+    },
+    "5": {
+      "2000": 5.982,
+      "3000": 8.974,
+      "5000": 14.956
+    },
+    "20": {
+      "2000": 23.929,
+      "3000": 35.894,
+      "5000": 59.824
+    },
+    "50": {
+      "2000": 59.824,
+      "3000": 89.735,
+      "5000": 149.559
+    },
+    "100": {
+      "2000": 119.647,
+      "3000": 179.471,
+      "5000": 299.118
+    }
+  },
+  "dominance": [
+    {
+      "gas_usd": 0.012,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 0.01,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 0.018,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 0.01,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 0.03,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 0.01,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 1.196,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 1,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 1.795,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 1,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 2.991,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 1,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 5.982,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 5,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 8.974,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 5,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 14.956,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 5,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 23.929,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 20,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 35.894,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 20,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 59.824,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 20,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 59.824,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.0075,
+      "gwei": 50,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 89.735,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        12053,
+        15894
+      ],
+      "lambda": 0.0075,
+      "gwei": 50,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 149.559,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        88,
+        39824
+      ],
+      "lambda": 0.0075,
+      "gwei": 50,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 119.647,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        6071,
+        27859
+      ],
+      "lambda": 0.0075,
+      "gwei": 100,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 179.471,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        0,
+        51788
+      ],
+      "lambda": 0.0075,
+      "gwei": 100,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 299.118,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        0,
+        99647
+      ],
+      "lambda": 0.0075,
+      "gwei": 100,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 0.012,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 0.01,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 0.018,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 0.01,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 0.03,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 0.01,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 1.196,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 1,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 1.795,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 1,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 2.991,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 1,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 5.982,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 5,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 8.974,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 5,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 14.956,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 5,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 23.929,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 20,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 35.894,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 20,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 59.824,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 20,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 59.824,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 50,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 89.735,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": true,
+      "escrow_dearer_on_usd_interval": null,
+      "lambda": 0.015,
+      "gwei": 50,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 149.559,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        88,
+        9956
+      ],
+      "lambda": 0.015,
+      "gwei": 50,
+      "eth_usd": 5000
+    },
+    {
+      "gas_usd": 119.647,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        6071,
+        6965
+      ],
+      "lambda": 0.015,
+      "gwei": 100,
+      "eth_usd": 2000
+    },
+    {
+      "gas_usd": 179.471,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        0,
+        12947
+      ],
+      "lambda": 0.015,
+      "gwei": 100,
+      "eth_usd": 3000
+    },
+    {
+      "gas_usd": 299.118,
+      "threshold_usd": 116.67,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        0,
+        24912
+      ],
+      "lambda": 0.015,
+      "gwei": 100,
+      "eth_usd": 5000
+    }
+  ],
+  "v5_claim_check": {
+    "condition_as_written": "beta/MAX_BPS < lam and G*p*E < f_min + d",
+    "counterexample": {
+      "lambda": 0.0075,
+      "gwei": 50,
+      "eth_usd": 3000,
+      "gas_usd": 102.475,
+      "threshold_usd": 83.33,
+      "escrow_never_dearer": false,
+      "escrow_dearer_on_usd_interval": [
+        9505,
+        20990
+      ],
+      "satisfies_condition_as_written": true
+    }
+  }
+}

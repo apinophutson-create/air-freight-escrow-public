@@ -1,0 +1,50 @@
+{
+  "V2": {
+    "deploy": 2415772,
+    "first": {
+      "approve": 45969,
+      "createShipment": 369508,
+      "submitAWB": 95635,
+      "attestRCF": [
+        114110
+      ],
+      "withdraw": 57943,
+      "total": 683165
+    },
+    "steady": {
+      "approve": 45969,
+      "createShipment": 318208,
+      "submitAWB": 95635,
+      "attestRCF": [
+        114110
+      ],
+      "withdraw": 40843,
+      "total": 614765
+    }
+  },
+  "V3": {
+    "deploy": 3156345,
+    "first": {
+      "approve": 45921,
+      "createShipment": 235150,
+      "submitAWB": 59913,
+      "attestRCF": [
+        63122,
+        135777
+      ],
+      "withdraw": 58353,
+      "total": 598236
+    },
+    "steady": {
+      "approve": 45921,
+      "createShipment": 200950,
+      "submitAWB": 59913,
+      "attestRCF": [
+        63122,
+        118677
+      ],
+      "withdraw": 42923,
+      "total": 531506
+    }
+  }
+}

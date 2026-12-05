@@ -1,0 +1,159 @@
+Multiple frameworks detected: solc, Solc-json. Using solc (highest priority). Use --compile-force-framework to override.
+'solc --version' running
+'solc @openzeppelin/=node_modules/@openzeppelin/ contracts/FreightEscrowV3.sol --combined-json abi,ast,bin,bin-runtime,srcmap,srcmap-runtime,userdoc,devdoc,hashes --via-ir --optimize --optimize-runs 200 --evm-version cancun --allow-paths .,.' running
+INFO:Detectors:
+Detector: missing-zero-check
+Ownable2Step.transferOwnership(address).newOwner (node_modules/@openzeppelin/contracts/access/Ownable2Step.sol#43) lacks a zero-check on :
+		- _pendingOwner = newOwner (node_modules/@openzeppelin/contracts/access/Ownable2Step.sol#44)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: timestamp
+FreightEscrowV3.createShipment(string,address,string,string,string,string,uint256,uint64) (contracts/FreightEscrowV3.sol#195-248) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(_shipments[awbNumber].forwarderB == address(0),AWB already exists) (contracts/FreightEscrowV3.sol#210)
+	- require(bool,string)(eta > block.timestamp && eta <= block.timestamp + MAX_ETA_LEAD,ETA out of bounds) (contracts/FreightEscrowV3.sol#211)
+FreightEscrowV3.submitAWB(string,bytes32) (contracts/FreightEscrowV3.sol#251-262) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(msg.sender == s.forwarderA,Only Forwarder A can submit AWB) (contracts/FreightEscrowV3.sol#253)
+	- require(bool,string)(s.status == ShipmentStatus.PENDING,Invalid status) (contracts/FreightEscrowV3.sol#254)
+	- require(bool,string)(block.timestamp < s.eta + PENDING_GRACE,Submission window closed) (contracts/FreightEscrowV3.sol#256)
+FreightEscrowV3.extendEta(string,uint64) (contracts/FreightEscrowV3.sol#265-273) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(msg.sender == s.forwarderB,Only Forwarder B can extend) (contracts/FreightEscrowV3.sol#267)
+	- require(bool,string)(s.status == ShipmentStatus.PENDING || s.status == ShipmentStatus.AWB_SUBMITTED,Already settled) (contracts/FreightEscrowV3.sol#268)
+	- require(bool,string)(block.timestamp < refundDeadline(awbNumber),Deadline passed) (contracts/FreightEscrowV3.sol#269)
+	- require(bool,string)(newEta > s.eta && newEta <= block.timestamp + MAX_ETA_LEAD,ETA out of bounds) (contracts/FreightEscrowV3.sol#270)
+FreightEscrowV3.attestRCF(string) (contracts/FreightEscrowV3.sol#280-301) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(s.status == ShipmentStatus.AWB_SUBMITTED || s.status == ShipmentStatus.PENDING,Invalid status for RCF) (contracts/FreightEscrowV3.sol#283-286)
+	- require(bool,string)(block.timestamp < refundDeadline(awbNumber),Deadline passed) (contracts/FreightEscrowV3.sol#290)
+FreightEscrowV3.confirmByForwarderB(string) (contracts/FreightEscrowV3.sol#304-310) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(msg.sender == s.forwarderB,Only Forwarder B can confirm) (contracts/FreightEscrowV3.sol#306)
+	- require(bool,string)(s.status == ShipmentStatus.AWB_SUBMITTED,AWB not yet submitted) (contracts/FreightEscrowV3.sol#307)
+FreightEscrowV3.claimTimeout(string) (contracts/FreightEscrowV3.sol#325-339) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(s.status == ShipmentStatus.PENDING || s.status == ShipmentStatus.AWB_SUBMITTED,Already settled) (contracts/FreightEscrowV3.sol#327-330)
+	- require(bool,string)(block.timestamp >= refundDeadline(awbNumber),Timeout not reached) (contracts/FreightEscrowV3.sol#331)
+FreightEscrowV3.cancelGovAction(bytes32) (contracts/FreightEscrowV3.sol#383-387) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(govQueuedAt[actionId] != 0,Not queued) (contracts/FreightEscrowV3.sol#384)
+FreightEscrowV3.isOracleAt(address,uint64) (contracts/FreightEscrowV3.sol#423-426) uses timestamp for comparisons
+	Dangerous comparisons:
+	- a.fromEpoch != 0 && a.fromEpoch <= epoch && epoch < a.untilEpoch (contracts/FreightEscrowV3.sol#425)
+FreightEscrowV3._queue(bytes32) (contracts/FreightEscrowV3.sol#459-466) uses timestamp for comparisons
+	Dangerous comparisons:
+	- queued != 0 (contracts/FreightEscrowV3.sol#462)
+	- require(bool,string)(block.timestamp > queued + GOV_DELAY + GOV_EXPIRY,Already queued) (contracts/FreightEscrowV3.sol#462)
+FreightEscrowV3._consume(bytes32) (contracts/FreightEscrowV3.sol#468-474) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(queued != 0,Not queued) (contracts/FreightEscrowV3.sol#470)
+	- require(bool,string)(block.timestamp >= queued + GOV_DELAY,Timelocked) (contracts/FreightEscrowV3.sol#471)
+	- require(bool,string)(block.timestamp <= queued + GOV_DELAY + GOV_EXPIRY,Expired) (contracts/FreightEscrowV3.sol#472)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: assembly
+SafeERC20._safeTransfer(IERC20,address,uint256,bool) (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#176-200) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#179-199)
+SafeERC20._safeTransferFrom(IERC20,address,address,uint256,bool) (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#212-244) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#221-243)
+SafeERC20._safeApprove(IERC20,address,uint256,bool) (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#255-279) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#258-278)
+StorageSlot.getAddressSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#66-70) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#67-69)
+StorageSlot.getBooleanSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#75-79) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#76-78)
+StorageSlot.getBytes32Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#84-88) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#85-87)
+StorageSlot.getUint256Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#93-97) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#94-96)
+StorageSlot.getInt256Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#102-106) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#103-105)
+StorageSlot.getStringSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#111-115) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#112-114)
+StorageSlot.getStringSlot(string) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#120-124) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#121-123)
+StorageSlot.getBytesSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#129-133) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#130-132)
+StorageSlot.getBytesSlot(bytes) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#138-142) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#139-141)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: pragma
+3 different versions of Solidity are used:
+	- Version constraint ^0.8.20 is used by:
+		-^0.8.20 (contracts/FreightEscrowV3.sol#2)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/access/Ownable.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/access/Ownable2Step.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/ReentrancyGuard.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#5)
+	- Version constraint >=0.6.2 is used by:
+		->=0.6.2 (node_modules/@openzeppelin/contracts/interfaces/IERC1363.sol#4)
+	- Version constraint >=0.4.16 is used by:
+		->=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC165.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC20.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#different-pragma-directives-are-used
+INFO:Detectors:
+Detector: dead-code
+Context._contextSuffixLength() (node_modules/@openzeppelin/contracts/utils/Context.sol#25-27) is never used and should be removed
+Context._msgData() (node_modules/@openzeppelin/contracts/utils/Context.sol#21-23) is never used and should be removed
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dead-code
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (contracts/FreightEscrowV3.sol#2)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/access/Ownable.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/access/Ownable2Step.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/ReentrancyGuard.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#5)
+Version constraint >=0.6.2 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- MissingSideEffectsOnSelectorAccess
+	- AbiReencodingHeadOverflowWithStaticArrayCleanup
+	- DirtyBytesArrayToStorage
+	- NestedCalldataArrayAbiReencodingSizeValidation
+	- ABIDecodeTwoDimensionalArrayMemory
+	- KeccakCaching
+	- EmptyByteArrayCopy
+	- DynamicArrayCleanup
+	- MissingEscapingInFormatting
+	- ArraySliceDynamicallyEncodedBaseType
+	- ImplicitConstructorCallvalueCheck
+	- TupleAssignmentMultiStackSlotComponents
+	- MemoryArrayCreationOverflow.
+It is used by:
+	- >=0.6.2 (node_modules/@openzeppelin/contracts/interfaces/IERC1363.sol#4)
+Version constraint >=0.4.16 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- DirtyBytesArrayToStorage
+	- ABIDecodeTwoDimensionalArrayMemory
+	- KeccakCaching
+	- EmptyByteArrayCopy
+	- DynamicArrayCleanup
+	- ImplicitConstructorCallvalueCheck
+	- TupleAssignmentMultiStackSlotComponents
+	- MemoryArrayCreationOverflow
+	- privateCanBeOverridden
+	- SignedArrayStorageCopy
+	- ABIEncoderV2StorageArrayWithMultiSlotElement
+	- DynamicConstructorArgumentsClippedABIV2
+	- UninitializedFunctionPointerInConstructor_0.4.x
+	- IncorrectEventSignatureInLibraries_0.4.x
+	- ExpExponentCleanup
+	- NestedArrayFunctionCallDecoder
+	- ZeroFunctionSelector.
+It is used by:
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC165.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC20.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Slither:contracts/FreightEscrowV3.sol analyzed (10 contracts with 102 detectors), 29 result(s) found

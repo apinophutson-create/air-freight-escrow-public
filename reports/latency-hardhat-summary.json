@@ -1,0 +1,37 @@
+{
+  "network": "hardhat",
+  "simulated": true,
+  "slot_seconds": 12,
+  "seed": 20261010,
+  "n": 50,
+  "lock_s": {
+    "median": 17.5,
+    "p95": 23,
+    "min": 12.3,
+    "max": 23.9
+  },
+  "release_s": {
+    "median": 12,
+    "p95": 12,
+    "min": 11.8,
+    "max": 12
+  },
+  "payout_s": {
+    "median": 23.9,
+    "p95": 24,
+    "min": 23.6,
+    "max": 24
+  },
+  "end_to_end_onchain_s": {
+    "median": 53.5,
+    "p95": 59.1,
+    "min": 48.2,
+    "max": 59.9
+  },
+  "mean_inclusion_s": {
+    "median": 10.9,
+    "p95": 11.8,
+    "min": 10,
+    "max": 12
+  }
+}

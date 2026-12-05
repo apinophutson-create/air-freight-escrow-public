@@ -1,0 +1,43 @@
+{
+  "network": "sepolia",
+  "simulated": false,
+  "slot_seconds": null,
+  "seed": 20261010,
+  "n": 10,
+  "lock_s": {
+    "median": 21,
+    "p95": 29.7,
+    "min": 13.9,
+    "max": 34.7
+  },
+  "release_s": {
+    "median": 12.7,
+    "p95": 30.5,
+    "min": 11,
+    "max": 36.1
+  },
+  "payout_s": {
+    "median": 29.8,
+    "p95": 42.8,
+    "min": 24,
+    "max": 48.3
+  },
+  "end_to_end_onchain_s": {
+    "median": 65.7,
+    "p95": 84.9,
+    "min": 50.4,
+    "max": 86.9
+  },
+  "mean_inclusion_s": {
+    "median": 13.8,
+    "p95": 18.3,
+    "min": 10.5,
+    "max": 20.5
+  },
+  "release_finality_s": {
+    "median": 1124.3,
+    "p95": 1128.9,
+    "min": 795.6,
+    "max": 1129.1
+  }
+}

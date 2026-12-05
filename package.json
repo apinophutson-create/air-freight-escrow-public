@@ -13,7 +13,14 @@
     "smoke:v2": "hardhat run scripts/smokeTestV2.js --network sepolia",
     "test:gas": "REPORT_GAS=true hardhat test",
     "coverage": "hardhat coverage",
-    "node": "hardhat node"
+    "node": "hardhat node",
+    "test:v3": "hardhat test test/FreightEscrowV3.test.js test/invariant/conservation.invariant.test.js",
+    "test:findings": "hardhat test test/v2-findings/V2.findings.test.js",
+    "deploy:v3": "hardhat run scripts/deployV3.js --network sepolia",
+    "gas:lifecycle": "hardhat run scripts/measureLifecycleGas.js",
+    "latency:sim": "hardhat run scripts/measureLatency.js",
+    "latency:sepolia": "hardhat run scripts/measureLatency.js --network sepolia",
+    "cost-model": "python3 scripts/cost_model.py"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^4.0.0",

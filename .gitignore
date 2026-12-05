@@ -13,3 +13,9 @@ oracle/mock-api/node_modules/
 .DS_Store
 # Claude Code personal settings
 .claude/settings.local.json
+
+# coverage / gas / typechain outputs (supplementary package)
+args.js
+coverage/
+coverage.json
+typechain-types/

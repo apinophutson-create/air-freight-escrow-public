@@ -1,0 +1,19 @@
+|  FreightEscrowV3     ·  acceptOwnership()                                                          ·          -  ·          -  ·      30832  ·            1  ·          -  │
+|  FreightEscrowV3     ·  attestRCF(string)                                                          ·      63062  ·     140523  ·      98514  ·           32  ·          -  │
+|  FreightEscrowV3     ·  cancelGovAction(bytes32)                                                   ·          -  ·          -  ·      26494  ·            2  ·          -  │
+|  FreightEscrowV3     ·  claimTimeout(string)                                                       ·      65580  ·      82723  ·      79579  ·           11  ·          -  │
+|  FreightEscrowV3     ·  confirmByForwarderB(string)                                                ·          -  ·          -  ·     104801  ·            2  ·          -  │
+|  FreightEscrowV3     ·  createShipment(string,address,string,string,string,string,uint256,uint64)  ·     185459  ·     241236  ·     230601  ·           37  ·          -  │
+|  FreightEscrowV3     ·  extendEta(string,uint64)                                                   ·          -  ·          -  ·      32676  ·            2  ·          -  │
+|  FreightEscrowV3     ·  queueSetOracle(address,bool)                                               ·      32687  ·      49555  ·      47568  ·           17  ·          -  │
+|  FreightEscrowV3     ·  queueSetRequiredConfirmations(uint8)                                       ·          -  ·          -  ·      48515  ·            1  ·          -  │
+|  FreightEscrowV3     ·  registerForwarder(string,string)                                           ·          -  ·          -  ·      93439  ·            2  ·          -  │
+|  FreightEscrowV3     ·  setOracle(address,bool)                                                    ·      38479  ·      56203  ·      52658  ·           10  ·          -  │
+|  FreightEscrowV3     ·  setRequiredConfirmations(uint8)                                            ·          -  ·          -  ·      32151  ·            1  ·          -  │
+|  FreightEscrowV3     ·  setRequireVerifiedForwarders(bool)                                         ·          -  ·          -  ·      47139  ·            1  ·          -  │
+|  FreightEscrowV3     ·  submitAWB(string,bytes32)                                                  ·      59853  ·      59985  ·      59931  ·           20  ·          -  │
+|  FreightEscrowV3     ·  transferOwnership(address)                                                 ·      31457  ·      48557  ·      40007  ·            2  ·          -  │
+|  FreightEscrowV3     ·  verifyForwarder(address,bool)                                              ·      31018  ·      31030  ·      31024  ·            2  ·          -  │
+|  FreightEscrowV3     ·  withdraw()                                                                 ·      46053  ·      58353  ·      54253  ·            3  ·          -  │
+|  FreightEscrowV3     ·  withdrawFees()                                                             ·          -  ·          -  ·      43345  ·            2  ·          -  │
+|  FreightEscrowV3                                                                                   ·    3156333  ·    3156345  ·    3156344  ·        5.3 %  ·          -  │

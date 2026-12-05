@@ -1,0 +1,23 @@
+
+
+  Invariant: fund conservation & liveness (stateful fuzz)
+      seed 1: 48 shipments, 2 released, 14 refunded, 14 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 1) (2553ms)
+      seed 2: 58 shipments, 5 released, 12 refunded, 12 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 2) (2525ms)
+      seed 3: 54 shipments, 6 released, 11 refunded, 11 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 3) (2408ms)
+      seed 4: 50 shipments, 2 released, 13 refunded, 13 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 4) (2100ms)
+      seed 5: 47 shipments, 2 released, 18 refunded, 18 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 5) (2296ms)
+      seed 1: P1 solvency violated at step 21: balance 73069559761 < open 24384195102 + owed 48807285633 | P5 liveness violated at step 57: refund of S1-6 reverted after its deadline
+      seed 2: P1 solvency violated at step 28: balance 200252886350 < open 123297401636 + owed 77571971719 | P5 liveness violated at step 60: refund of S2-2 reverted after its deadline
+      seed 3: P1 solvency violated at step 17: balance 8302116374 < open 3746400483 + owed 4574447893 | P5 liveness violated at step 160: refund of S3-5 reverted after its deadline
+      seed 4: P1 solvency violated at step 22: balance 96704516626 < open 58783163853 + owed 38215268591 | P5 liveness violated at step 134: refund of S4-13 reverted after its deadline
+      seed 5: P1 solvency violated at step 9: balance 80084823450 < open 80487259748 + owed 0 | P5 liveness violated at step 127: refund of S5-12 reverted after its deadline
+    ✔ V2 (deployed design): the harness finds counterexamples (2924ms)
+
+
+  6 passing (15s)
+
