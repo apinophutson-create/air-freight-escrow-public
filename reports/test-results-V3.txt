@@ -1,0 +1,82 @@
+
+
+  FreightEscrowV3
+    deployment
+      ✔ seeds N oracles and M >= 2; the deployer is not an oracle
+      ✔ rejects M < 2, N < M + 1, duplicate, zero and owner oracles, zero token (50ms)
+    createShipment
+      ✔ pulls tokens, records net/fee/eta/epoch/M, keeps the fee in escrow
+      ✔ rejects zero amount, self-counterparty, duplicate AWB, empty AWB
+      ✔ rejects an ETA in the past or beyond MAX_ETA_LEAD (30 days)
+      ✔ rejects a fee-on-transfer settlement token
+      ✔ enforces verified forwarders when the toggle is on
+    fee arithmetic, 6-decimal token
+      ✔ amount = 1 base units: fee truncates, payee + fee = amount, truncation < 1 unit
+      ✔ amount = 199 base units: fee truncates, payee + fee = amount, truncation < 1 unit
+      ✔ amount = 200 base units: fee truncates, payee + fee = amount, truncation < 1 unit
+      ✔ amount = 1000000001 base units: fee truncates, payee + fee = amount, truncation < 1 unit
+      ✔ amount = 250000000000 base units: fee truncates, payee + fee = amount, truncation < 1 unit
+    submitAWB
+      ✔ A commits the hash; status -> AWB_SUBMITTED
+      ✔ only A; rejects zero hash; rejects a second submission
+      ✔ closes once the PENDING deadline has passed, so A cannot revive an expired escrow
+      ✔ unknown shipment reverts
+    attestRCF (M-of-N, frozen per shipment)
+      ✔ one attestation does not release; the M-th does
+      ✔ rejects duplicate, non-oracle, owner, and post-settlement attestations
+      ✔ an oracle added AFTER lock cannot attest the old shipment, but can attest new ones
+      ✔ an oracle removed AFTER lock still counts for the old shipment, not for new ones
+      ✔ raising M after lock does not change the quorum of the old shipment
+      ✔ RCF may release while PENDING (carriage evidenced by the airline) — documented design choice
+    governance timelock
+      ✔ setOracle / setRequiredConfirmations revert unless queued and GOV_DELAY has elapsed
+      ✔ M = 1 is not admissible, nor M >= N
+      ✔ cannot remove an oracle if that would make N <= M
+      ✔ queued changes expire GOV_EXPIRY after maturing and may then be re-queued
+      ✔ the owner can never be an oracle, and ownership can never pass to an oracle
+      ✔ a removed oracle is retired and cannot be re-activated
+      ✔ queued actions can be cancelled; double-queue rejected; only owner governs
+    confirmByForwarderB
+      ✔ B releases after AWB; not before; not by others
+    claimTimeout
+      ✔ PENDING: refundable at eta + 72 h, not one second before
+      ✔ F3 regression: a booking made 10 days before arrival is NOT refundable 7 days after lock
+      ✔ AWB_SUBMITTED: not refundable at eta + 72 h; refundable at eta + 7 d
+      ✔ permissionless: a third party may trigger it; value still goes to B
+      ✔ B can extend the ETA for a delayed flight (never shorten); deadline moves with it
+      ✔ settled shipments are not refundable and have an infinite deadline
+    withdraw / withdrawFees
+      ✔ A withdraws once; double-withdraw rejected
+      ✔ F1 regression: the owner cannot take the fee of an unsettled shipment, and the refund still succeeds
+    guards and access control
+      ✔ unknown shipment reverts on every per-shipment entry point
+      ✔ rejects a zero payee and an amount above uint128
+      ✔ owner-only functions reject other callers
+      ✔ setOracle rejects the zero address and removal of a non-oracle
+      ✔ after the deadline only the refund path is open: no late attestation, no ETA revival
+      ✔ refundDeadline of an unknown AWB is infinite
+      ✔ extendEta rejects settled shipments
+    views
+      ✔ enumerates shipments
+
+  Invariant: fund conservation & liveness (stateful fuzz)
+      seed 1: 48 shipments, 2 released, 14 refunded, 14 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 1) (4146ms)
+      seed 2: 58 shipments, 5 released, 12 refunded, 12 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 2) (4597ms)
+      seed 3: 54 shipments, 6 released, 11 refunded, 11 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 3) (4311ms)
+      seed 4: 50 shipments, 2 released, 13 refunded, 13 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 4) (3470ms)
+      seed 5: 47 shipments, 2 released, 18 refunded, 18 post-deadline refund checks, no violation
+    ✔ V3 holds P1–P5 over 250 random steps (seed 5) (3702ms)
+      seed 1: P1 solvency violated at step 21: balance 73069559761 < open 24384195102 + owed 48807285633 | P5 liveness violated at step 57: refund of S1-6 reverted after its deadline
+      seed 2: P1 solvency violated at step 28: balance 200252886350 < open 123297401636 + owed 77571971719 | P5 liveness violated at step 60: refund of S2-2 reverted after its deadline
+      seed 3: P1 solvency violated at step 17: balance 8302116374 < open 3746400483 + owed 4574447893 | P5 liveness violated at step 160: refund of S3-5 reverted after its deadline
+      seed 4: P1 solvency violated at step 22: balance 96704516626 < open 58783163853 + owed 38215268591 | P5 liveness violated at step 134: refund of S4-13 reverted after its deadline
+      seed 5: P1 solvency violated at step 9: balance 80084823450 < open 80487259748 + owed 0 | P5 liveness violated at step 127: refund of S5-12 reverted after its deadline
+    ✔ V2 (deployed design): the harness finds counterexamples (5031ms)
+
+
+  52 passing (27s)
+
